@@ -138,6 +138,15 @@ class GameEngine(
     val activatedTriggerIds = mutableSetOf<String>()
     val activatedTriggerIdsAtSave = mutableSetOf<String>()
 
+    // Environmental betrayal trap state (Stages 1..20)
+    val killerTrees = mutableListOf<KillerTreeState>()
+    val apples = mutableListOf<AppleProjectile>()
+    val explosiveSaves = mutableListOf<ExplosiveSaveState>()
+    val rotatingWalls = mutableListOf<RotatingWallState>()
+    var rainbowAppleRoom: RainbowAppleRoomState? = null
+    var baitPortalPitfall: BaitPortalPitfallState? = null
+    var cameraTiltDegrees: Float = 0f
+
     private val rng = Random(System.nanoTime())
 
     init {
@@ -533,7 +542,14 @@ class GameEngine(
             19 -> World2StagesData.Stage19.solids
             else -> World2StagesData.Stage20.solids
         }
-        return if (shiftingWalls.isEmpty()) base else base + shiftingWalls.map { it.asPlatformRect() }
+        val extraSlidingWalls = rotatingWalls
+            .filter { it.spec.behavior == ShaftWallBehavior.SLIDE_OPEN }
+            .map {
+                val r = it.spec.rect
+                Stage1Data.PlatformRect(r.left + it.currentOffsetX, r.top, r.right + it.currentOffsetX, r.bottom, r.kind)
+            }
+        val pitfallHalves = baitPortalPitfall?.splitHalves().orEmpty()
+        return base + shiftingWalls.map { it.asPlatformRect() } + extraSlidingWalls + pitfallHalves
     }
 
     private fun currentInvisibleBlocks(): List<InvisibleBlockState> {
@@ -721,6 +737,7 @@ class GameEngine(
         }
 
         resolveExtraVerticalCollisions(prevBottom, prevTop)
+        BetrayalTrapLogic.resolveRotatingWallCollisions(this)
     }
 
     private fun resolveHorizontalRect(l: Float, t: Float, r: Float, b: Float, effectiveVx: Float): Boolean {

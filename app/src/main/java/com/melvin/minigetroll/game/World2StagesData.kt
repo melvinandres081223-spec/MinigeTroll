@@ -85,8 +85,9 @@ object World2StagesData {
         const val START_X = 60f
         const val START_Y = 556f
         val solids = listOf(
-            // Chamber 1: Bottom-left start
-            PlatformRect(24f, 600f, 340f, 680f),
+            // Chamber 1: Bottom-left start + Portal 1 landing ledge (separated by Bait Portal Pitfall)
+            PlatformRect(24f, 600f, 175f, 680f),
+            PlatformRect(365f, 560f, 428f, 600f),
             // Chamber 2: Top-right walled Save room
             PlatformRect(760f, 240f, 1256f, 276f),
             PlatformRect(760f, 72f, 796f, 276f, PlatformKind.WALL),
@@ -103,7 +104,7 @@ object World2StagesData {
         )
         val portalPairs = listOf(
             PortalPairSpec(
-                entryRect = PlatformRect(250f, 504f, 294f, 600f),
+                entryRect = PlatformRect(376f, 464f, 420f, 560f),
                 exitRect = PlatformRect(820f, 144f, 864f, 240f)
             ),
             PortalPairSpec(
@@ -135,11 +136,11 @@ object World2StagesData {
             PlatformRect(540f, 72f, 740f, 108f, PlatformKind.CEILING), // Ceiling above spring 2
             PlatformRect(880f, 250f, 1256f, 286f), // Upper-right Save balcony
             PlatformRect(630f, 600f, 810f, 680f), // Lower-center pit spring pad
-            PlatformRect(24f, 190f, 230f, 224f) // Top-left EXIT balcony
+            PlatformRect(24f, 215f, 240f, 250f) // Top-left EXIT balcony
         )
         val springs = listOf(
             SpringSpec(PlatformRect(165f, 582f, 215f, 600f), launchVy = -760f),
-            SpringSpec(PlatformRect(445f, 392f, 495f, 410f), launchVy = -760f),
+            SpringSpec(PlatformRect(445f, 392f, 495f, 410f), launchVy = -800f),
             SpringSpec(PlatformRect(695f, 582f, 745f, 600f), launchVy = -960f)
         )
         val ceilingSpikes = SpikeStrip(left = 555f, baseY = 108f, count = 5, spikeWidth = 32f, spikeHeight = 38f)
@@ -148,7 +149,7 @@ object World2StagesData {
         const val SAVE_Y = 196f
         const val SAVE_RESPAWN_X = 980f
         const val SAVE_RESPAWN_Y = 210f
-        val exitDoor = PlatformRect(60f, 90f, 124f, 190f)
+        val exitDoor = PlatformRect(60f, 115f, 124f, 215f)
     }
 
     // ==================== STAGE 14: Darkness Catacombs ====================
@@ -160,8 +161,8 @@ object World2StagesData {
             PlatformRect(24f, 220f, 250f, 256f),
             PlatformRect(295f, 220f, 590f, 256f),
             PlatformRect(640f, 220f, 1080f, 256f),
-            // Mid divider ceiling over basement
-            PlatformRect(24f, 410f, 1080f, 444f, PlatformKind.WALL),
+            // Mid divider ceiling over basement (191px floor-to-ceiling, 153px above spikes = 3.8x)
+            PlatformRect(24f, 375f, 1080f, 409f, PlatformKind.WALL),
             // Lower Basement (full return corridor to bottom-left EXIT)
             PlatformRect(24f, 600f, 1256f, 680f)
         )
@@ -183,8 +184,8 @@ object World2StagesData {
         const val START_Y = 556f
         val solids = listOf(
             PlatformRect(24f, 600f, 250f, 680f), // Start lower-left
-            PlatformRect(270f, 470f, 430f, 504f), // Climb step
-            PlatformRect(24f, 330f, 390f, 366f), // Upper-left safe Save balcony
+            PlatformRect(230f, 470f, 385f, 504f), // Climb step (clear of lower EXIT door)
+            PlatformRect(24f, 330f, 330f, 366f), // Upper-left safe Save balcony
             // Upper Glitch Catwalks
             PlatformRect(440f, 260f, 740f, 296f),
             PlatformRect(790f, 260f, 1180f, 296f),
@@ -215,7 +216,8 @@ object World2StagesData {
             PlatformRect(1080f, 450f, 1256f, 484f), // Right climb step
             PlatformRect(760f, 310f, 1140f, 346f), // Upper-right balcony
             PlatformRect(440f, 310f, 720f, 346f), // Upper piston deck
-            PlatformRect(245f, 220f, 430f, 256f) // Upper-left EXIT sanctuary (via wrap shaft)
+            PlatformRect(245f, 220f, 425f, 256f), // Upper-left EXIT sanctuary (via wrap shaft)
+            PlatformRect(425f, 64f, 455f, 256f, PlatformKind.WALL) // Dividing wall enforcing wrap route
         )
         val tiltingFloor = PlatformRect(570f, 595f, 780f, 630f)
         const val TILT_COLLAPSE_DELAY = 0.60f
@@ -250,14 +252,14 @@ object World2StagesData {
             PlatformRect(24f, 600f, 190f, 680f), // Bottom-left start
             PlatformRect(260f, 460f, 375f, 494f), // Mid-left M9 decoy ledge
             PlatformRect(540f, 410f, 680f, 448f), // Center Asteroid Save island
-            PlatformRect(840f, 210f, 1160f, 246f), // Top-right switch balcony
+            PlatformRect(840f, 245f, 1160f, 281f), // Top-right switch balcony (165px above Save in Zero-G)
             PlatformRect(1060f, 590f, 1256f, 680f) // Bottom-right gated EXIT ledge
         )
         val zeroGZone = PlatformRect(195f, 72f, 1140f, 640f)
         val mineHolders = listOf(
             MineHolderSpec(PlatformRect(410f, 350f, 466f, 406f), mineOffsetX = 28f, mineOffsetY = -46f, mineRadius = 22f),
             MineHolderSpec(PlatformRect(620f, 240f, 676f, 296f), mineOffsetX = 28f, mineOffsetY = 92f, mineRadius = 22f),
-            MineHolderSpec(PlatformRect(865f, 390f, 921f, 446f), mineOffsetX = 28f, mineOffsetY = -48f, mineRadius = 24f)
+            MineHolderSpec(PlatformRect(865f, 410f, 921f, 466f), mineOffsetX = 28f, mineOffsetY = -48f, mineRadius = 24f)
         )
         val ceilingMines = listOf(
             PlatformRect(340f, 100f, 388f, 148f),
@@ -282,7 +284,7 @@ object World2StagesData {
             PlatformRect(350f, 240f, 740f, 276f), // Upper-center Save catwalk
             PlatformRect(790f, 240f, 1030f, 276f), // Upper-right "HERE" M9 + extending spike trap
             PlatformRect(490f, 580f, 650f, 680f), // Lower-center return catch
-            PlatformRect(710f, 330f, 1070f, 390f, PlatformKind.CEILING) // Low ceiling above shiftable floor
+            PlatformRect(710f, 310f, 1070f, 360f, PlatformKind.CEILING) // Overhead ceiling with 140px (3.5x) corridor above shifted floor
         )
         val shiftableSolids = listOf(
             PlatformRect(700f, 580f, 1060f, 680f),
@@ -335,9 +337,9 @@ object World2StagesData {
             PlatformRect(24f, 580f, 1256f, 680f), // Arena floor
             PlatformRect(24f, 64f, 1256f, 104f, PlatformKind.CEILING), // Arena ceiling for 30% HP gravity-flip phase
             // Multi-tiered dodge platforms
-            PlatformRect(45f, 430f, 235f, 462f), // Left mid balcony
-            PlatformRect(45f, 290f, 210f, 322f), // Left upper perch
-            PlatformRect(330f, 290f, 620f, 322f), // Center upper catwalk
+            PlatformRect(45f, 445f, 235f, 477f), // Left mid balcony
+            PlatformRect(45f, 310f, 210f, 342f), // Left upper perch
+            PlatformRect(330f, 310f, 620f, 342f), // Center upper catwalk
             PlatformRect(410f, 450f, 650f, 482f) // Center lower catwalk
         )
         const val CORE_X = 950f

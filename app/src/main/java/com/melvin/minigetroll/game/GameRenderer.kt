@@ -265,9 +265,13 @@ class GameRenderer(private val density: Float) {
             offsetY + engine.screenShakeOffsetY * scale
         )
         canvas.scale(scale, scale)
+        if (engine.cameraTiltDegrees != 0f) {
+            canvas.rotate(engine.cameraTiltDegrees, Stage1Data.WORLD_WIDTH * 0.5f, Stage1Data.WORLD_HEIGHT * 0.5f)
+        }
 
         drawThemedBackground(canvas, engine.currentTheme, engine.worldTime)
         ChamberRenderer.renderPrePlatformElements(canvas, engine)
+        BetrayalTrapRenderer.renderPrePlatformTraps(canvas, engine, this)
 
         when (engine.currentStage) {
             1 -> renderStage1World(canvas, engine)
@@ -278,6 +282,7 @@ class GameRenderer(private val density: Float) {
         }
 
         ChamberRenderer.renderPostPlatformElements(canvas, engine, this)
+        BetrayalTrapRenderer.renderPostPlatformTraps(canvas, engine, this)
         drawBloodStains(canvas, engine.bloodStains)
         drawBullets(canvas, engine.bullets)
 

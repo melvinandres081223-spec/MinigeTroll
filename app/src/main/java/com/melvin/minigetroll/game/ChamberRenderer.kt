@@ -249,6 +249,8 @@ internal object ChamberRenderer {
     }
 
     private fun drawColorGate(canvas: Canvas, gate: ColorGateState, worldTime: Float) {
+        if (gate.unlocked) return
+
         val rect = gate.spec.rect
         val cx = (rect.left + rect.right) * 0.5f
         val cy = (rect.top + rect.bottom) * 0.5f
@@ -256,13 +258,6 @@ internal object ChamberRenderer {
         // Emitter caps at top and bottom
         canvas.drawRect(rect.left - 4f, rect.top, rect.right + 4f, rect.top + 10f, gateEmitterPaint)
         canvas.drawRect(rect.left - 4f, rect.bottom - 10f, rect.right + 4f, rect.bottom, gateEmitterPaint)
-
-        if (gate.unlocked) {
-            gateOpenOutlinePaint.color = gate.spec.color.fillHex
-            gateOpenOutlinePaint.alpha = 55
-            canvas.drawRect(rect.left + 4f, rect.top + 10f, rect.right - 4f, rect.bottom - 10f, gateOpenOutlinePaint)
-            return
-        }
 
         val pulse = 0.6f + 0.4f * sin(worldTime * 7.5f)
         gateBeamPaint.color = gate.spec.color.fillHex

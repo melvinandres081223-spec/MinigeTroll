@@ -61,7 +61,7 @@ class GameEngineTest {
         val engine = GameEngine()
         val initialY = engine.flyingGallon.y
         engine.player.x = 550f
-        engine.player.y = 300f
+        engine.player.y = 310f
         engine.player.isGrounded = true
 
         engine.update(dt, InputSnapshot(moveRight = true))
@@ -91,18 +91,18 @@ class GameEngineTest {
     }
 
     @Test
-    fun `color coded bait switch turns to spikes and opposite switch unlocks gate`() {
+    fun `stage 1 yellow switch unlocks gate cleanly and stepping ledges reach upper balcony`() {
         val engine = GameEngine(initialStage = 1, initialUnlockedStage = 1)
         val gate = engine.colorGates.first()
         val baitSwitch = engine.colorSwitches.first { it.spec.isBait }
         val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
 
         assertEquals(PuzzleColor.YELLOW, gate.spec.color)
-        assertEquals(PuzzleColor.YELLOW, baitSwitch.spec.color)
-        assertEquals(PuzzleColor.GREEN, realSwitch.spec.color)
+        assertEquals(PuzzleColor.YELLOW, realSwitch.spec.color)
+        assertEquals(PuzzleColor.GREEN, baitSwitch.spec.color)
         assertFalse("Yellow gate should start locked", gate.unlocked)
 
-        // Shooting the matching Yellow bait switch converts it into spikes without unlocking the gate
+        // Shooting the Green bait switch converts it into spikes without unlocking the Yellow gate
         engine.player.x = baitSwitch.spec.rect.left - 50f
         engine.player.y = baitSwitch.spec.rect.bottom - engine.player.height
         engine.player.facingRight = true
@@ -118,13 +118,45 @@ class GameEngineTest {
         engine.update(dt, InputSnapshot())
         assertEquals(GamePhase.GAME_OVER, engine.phase)
 
-        // Reset and activate the opposite-color Green switch -> unlocks Yellow gate
+        // Reset and activate the YLW switch -> unlocks Yellow gate and clears passage to EXIT
         engine.resetStage()
         engine.player.x = realSwitch.spec.rect.left + 8f
         engine.player.y = realSwitch.spec.rect.bottom - engine.player.height
         engine.update(dt, InputSnapshot())
-        assertTrue("Opposite-color switch should activate", engine.colorSwitches.first { !it.spec.isBait }.activated)
-        assertTrue("Energy gate should unlock", engine.colorGates.first().unlocked)
+        assertTrue("YLW switch should activate", engine.colorSwitches.first { !it.spec.isBait }.activated)
+        assertTrue("Yellow energy gate should unlock", engine.colorGates.first().unlocked)
+
+        // Verify Stage 1 stepping ledges are within comfortable single/double jump steps (<= 110px)
+        val step1 = Stage1Data.solidPlatforms[3]
+        val step2 = Stage1Data.solidPlatforms[4]
+        val upper = Stage1Data.solidPlatforms[6]
+        assertTrue(600f - step1.top <= 110f)
+        assertTrue(step1.top - step2.top <= 110f)
+        assertTrue(step2.top - upper.top <= 110f)
+
+        // Verify lower exit corridor ceiling clearance is at least 3.5x player height (140px)
+        val roof = Stage1Data.solidPlatforms[5]
+        assertTrue("Stage 1 lower corridor clearance should be >= 3.5x player height", 600f - roof.bottom >= 140f)
+    }
+
+    @Test
+    fun `stage 4 color coded bait switch turns to spikes and opposite switch unlocks gate`() {
+        val engine = GameEngine(initialStage = 4, initialUnlockedStage = 4)
+        val gate = engine.colorGates.first()
+        val baitSwitch = engine.colorSwitches.first { it.spec.isBait }
+        val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
+
+        assertEquals(PuzzleColor.MAGENTA, gate.spec.color)
+        assertEquals(PuzzleColor.MAGENTA, baitSwitch.spec.color)
+        assertEquals(PuzzleColor.CYAN, realSwitch.spec.color)
+
+        engine.player.x = baitSwitch.spec.rect.left - 50f
+        engine.player.y = baitSwitch.spec.rect.bottom - engine.player.height
+        engine.player.facingRight = true
+        engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+        assertTrue(baitSwitch.triggeredAsBait)
+        assertFalse(gate.unlocked)
     }
 
     @Test
@@ -836,5 +868,160 @@ class GameEngineTest {
         engine.player.y = door.top + 20f
         engine.update(dt, InputSnapshot())
         assertEquals(GamePhase.STAGE_CLEARED, engine.phase)
+    }
+
+    @Test
+    fun `stages 5 14 17 and 18 maintain fair jump and tunnel clearances`() {
+        // Stage 5: dropping ceiling spikes leave >= 50px walk-under clearance above basement floor (610)
+        val s5BottomOfSpikes = World1StagesData.Stage5.CEILING_SPIKES_TARGET_Y +
+            World1StagesData.Stage5.droppingCeilingSpikes.spikeHeight
+        assertTrue("Stage 5 basement walk-under clearance >= 50px", 610f - s5BottomOfSpikes >= 50f)
+
+        // Stage 5: mid-tier conveyor spike tips have >= 140px (3.5x player height) clearance below top ceiling
+        val s5MidSpikeTip = World1StagesData.Stage5.conveyorSpikes.baseY - World1StagesData.Stage5.conveyorSpikes.spikeHeight
+        val s5TopCeilingBottom = World1StagesData.Stage5.solids[1].bottom
+        assertTrue("Stage 5 mid conveyor clearance >= 140px", s5MidSpikeTip - s5TopCeilingBottom >= 140f)
+
+        // Stage 14: basement spike tips have >= 140px (3.5x player height) clearance below divider ceiling
+        val s14CeilingBottom = World2StagesData.Stage14.solids[3].bottom
+        val s14SpikeTip = World2StagesData.Stage14.spikes[1].baseY - World2StagesData.Stage14.spikes[1].spikeHeight
+        assertTrue("Stage 14 basement spike clearance >= 140px", s14SpikeTip - s14CeilingBottom >= 140f)
+
+        // Stage 17: Zero-G switch balcony is comfortably within Zero-G double-jump reach from Save island
+        val s17SaveTop = World2StagesData.Stage17.solids[2].top
+        val s17SwitchTop = World2StagesData.Stage17.solids[3].top
+        assertTrue("Stage 17 switch balcony <= 170px above Save island", s17SaveTop - s17SwitchTop <= 170f)
+
+        // Stage 18: shifted floor (580 + (-80) = 500) leaves >= 140px (3.5x) clearance below overhead ceiling
+        val s18ShiftedTop = World2StagesData.Stage18.shiftableSolids[0].top + World2StagesData.Stage18.SHIFT_AMOUNT_Y
+        val s18CeilingBottom = World2StagesData.Stage18.fixedSolids[6].bottom
+        assertTrue("Stage 18 shifted corridor clearance >= 140px", s18ShiftedTop - s18CeilingBottom >= 140f)
+    }
+
+    @Test
+    fun `killer trees drop apple rings launch upward and topple sideways`() {
+        // Stage 1 tree drops a ring of red apples when player walks underneath
+        val s1 = GameEngine(initialStage = 1, initialUnlockedStage = 1)
+        val tree1 = s1.killerTrees.first()
+        s1.player.x = tree1.spec.triggerZone.left + 15f
+        s1.player.y = 560f
+        s1.update(dt, InputSnapshot())
+        assertTrue("Stage 1 killer tree should trigger", tree1.triggered)
+        assertTrue("Stage 1 killer tree should spawn ring of apples", s1.apples.size >= 6)
+
+        // Stage 2 tree launches upward when player approaches
+        val s2 = GameEngine(initialStage = 2, initialUnlockedStage = 2)
+        val tree2 = s2.killerTrees.first()
+        s2.player.x = tree2.spec.triggerZone.left + 20f
+        s2.player.y = 380f
+        s2.update(dt, InputSnapshot())
+        assertTrue("Stage 2 killer tree should trigger upward launch", tree2.triggered)
+        repeat(10) { s2.update(dt, InputSnapshot()) }
+        assertTrue("Stage 2 killer tree should launch upward", tree2.currentYOffset < -50f)
+
+        // Stage 3 tree topples sideways when approached
+        val s3 = GameEngine(initialStage = 3, initialUnlockedStage = 3)
+        val tree3 = s3.killerTrees.first()
+        s3.player.x = tree3.spec.triggerZone.left + 15f
+        s3.player.y = 540f
+        s3.update(dt, InputSnapshot())
+        assertTrue("Stage 3 killer tree should trigger sideways topple", tree3.triggered)
+        s3.player.y = 430f // jump over toppling tree to observe full sideways rotation
+        s3.player.vy = 0f
+        repeat(15) {
+            s3.player.vy = 0f
+            s3.update(dt, InputSnapshot())
+        }
+        assertTrue("Stage 3 killer tree should rotate sideways", kotlin.math.abs(tree3.toppleAngle) > 45f)
+    }
+
+    @Test
+    fun `decoy explosive save box swells into giant red hazard when shot`() {
+        val engine = GameEngine(initialStage = 6, initialUnlockedStage = 6)
+        val es = engine.explosiveSaves.first()
+        engine.player.x = es.left - 65f
+        engine.player.y = es.top + 4f
+        engine.player.facingRight = true
+        engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
+        repeat(18) { engine.update(dt, InputSnapshot()) }
+
+        assertTrue("Explosive decoy save box should trigger when shot", es.triggered)
+        assertTrue("Explosive decoy save box should swell > 2x size", es.scale > 2.0f)
+
+        // Walking near swollen hazard kills player
+        engine.player.x = es.centerX + es.spec.size * 0.8f
+        engine.player.y = es.centerY
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+    }
+
+    @Test
+    fun `drop shaft rotating and sliding wall sections activate mid-drop`() {
+        // Stage 2 shaft wall rotates 45 degrees
+        val s2 = GameEngine(initialStage = 2, initialUnlockedStage = 2)
+        val rw2 = s2.rotatingWalls.first()
+        s2.player.x = rw2.spec.triggerZone.left + 40f
+        s2.player.y = rw2.spec.triggerZone.top + 10f
+        s2.update(dt, InputSnapshot())
+        assertTrue("Stage 2 shaft wall should trigger", rw2.triggered)
+        repeat(12) { s2.update(dt, InputSnapshot()) }
+        assertEquals(45f, rw2.currentAngle, 0.5f)
+
+        // Stage 8 shaft wall slides open horizontally
+        val s8 = GameEngine(initialStage = 8, initialUnlockedStage = 8)
+        val rw8 = s8.rotatingWalls.first()
+        s8.player.x = rw8.spec.triggerZone.left + 40f
+        s8.player.y = rw8.spec.triggerZone.top + 20f
+        s8.update(dt, InputSnapshot())
+        assertTrue("Stage 8 shaft wall should trigger", rw8.triggered)
+        repeat(16) { s8.update(dt, InputSnapshot()) }
+        assertTrue("Stage 8 shaft wall should slide open", rw8.currentOffsetX > 40f)
+    }
+
+    @Test
+    fun `stage 15 rainbow apple shower tilts screen and spawns spiraling exit ring`() {
+        val engine = GameEngine(initialStage = 15, initialUnlockedStage = 15)
+        val room = engine.rainbowAppleRoom!!
+
+        // Rainbow apples rain from floating tree
+        repeat(45) { engine.update(dt, InputSnapshot()) }
+        assertTrue("Floating rainbow tree should rain colorful apples", engine.apples.isNotEmpty())
+
+        // Entering tilt trigger (clear of spikes at 570..622) tilts camera briefly
+        engine.apples.clear()
+        engine.player.x = 660f
+        engine.player.y = 220f
+        engine.update(dt, InputSnapshot())
+        assertTrue(room.tiltTriggered)
+        repeat(40) {
+            engine.apples.clear()
+            engine.update(dt, InputSnapshot())
+        }
+        assertTrue("Camera should tilt briefly in survival room", kotlin.math.abs(engine.cameraTiltDegrees) > 1.0f)
+
+        // Approaching exit ledge triggers spiraling red apple ring
+        engine.apples.clear()
+        engine.player.x = room.spec.spiralTriggerZone.left + 20f
+        engine.player.y = 560f
+        repeat(40) { engine.update(dt, InputSnapshot()) }
+        assertTrue("Exit approach should trigger spiraling red-apple ring", room.spiralTriggered)
+        assertTrue("Spiraling red-apple ring should spawn 8 apples", room.spiralSpawned == 8)
+    }
+
+    @Test
+    fun `stage 12 bait portal pitfall splits raised center floor when approached`() {
+        val engine = GameEngine(initialStage = 12, initialUnlockedStage = 12)
+        val bp = engine.baitPortalPitfall!!
+        assertEquals(1, bp.splitHalves().size)
+
+        engine.player.x = bp.spec.triggerZone.left + 10f
+        engine.player.y = 540f
+        engine.update(dt, InputSnapshot())
+        assertTrue("Bait portal pitfall should trigger when approached", bp.triggered)
+
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+        val halves = bp.splitHalves()
+        assertEquals("Center platform should split into two separated halves", 2, halves.size)
+        assertTrue("Split should open a pitfall gap between halves", halves[1].left - halves[0].right >= 80f)
     }
 }

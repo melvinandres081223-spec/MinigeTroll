@@ -27,15 +27,15 @@ object World1StagesData {
         const val START_Y = 556f
         val solids = listOf(
             PlatformRect(24f, 600f, 320f, 680f), // Start lower-left
-            PlatformRect(360f, 470f, 520f, 504f), // Mid-left step (holds Fake SAVE? decoy)
-            PlatformRect(120f, 330f, 460f, 364f), // Upper-left balcony (Real SAVE)
+            PlatformRect(360f, 470f, 540f, 504f), // Mid-left step (holds Fake SAVE? decoy)
+            PlatformRect(120f, 330f, 440f, 364f), // Upper-left balcony (Real SAVE)
             PlatformRect(560f, 260f, 1180f, 296f), // Upper-right switch gallery
             PlatformRect(1180f, 72f, 1216f, 470f, PlatformKind.WALL), // Right gallery wall
             PlatformRect(480f, 600f, 620f, 640f), // Lower drop catch before shifting bridge
             PlatformRect(1050f, 600f, 1256f, 680f) // Lower-right gated EXIT alcove
         )
         val disappearingBridge = PlatformRect(840f, 600f, 1020f, 632f)
-        const val FAKE_SAVE_X = 420f
+        const val FAKE_SAVE_X = 375f
         const val FAKE_SAVE_Y = 416f
         const val REAL_SAVE_X = 160f
         const val REAL_SAVE_Y = 276f
@@ -50,11 +50,11 @@ object World1StagesData {
     // ==================== STAGE 5: Conveyor Labyrinth ====================
     object Stage5 {
         const val START_X = 1150f
-        const val START_Y = 156f
+        const val START_Y = 136f
         val solids = listOf(
             // Top Tier (start right, fight left conveyor)
-            PlatformRect(1020f, 200f, 1256f, 236f),
-            PlatformRect(180f, 200f, 340f, 236f), // Bait "HERE" trap ledge
+            PlatformRect(1020f, 180f, 1256f, 216f),
+            PlatformRect(180f, 180f, 340f, 216f), // Bait "HERE" trap ledge
             // Mid Tier (drop left shaft, save, cross right conveyor)
             PlatformRect(120f, 410f, 380f, 446f),
             // Basement Tier (drop right shaft, fight conveyor + dropping spikes to bottom-left EXIT)
@@ -62,7 +62,7 @@ object World1StagesData {
             PlatformRect(24f, 610f, 420f, 670f)
         )
         val conveyors = listOf(
-            ConveyorSpec(PlatformRect(460f, 200f, 1020f, 238f), pushSpeed = -195f),
+            ConveyorSpec(PlatformRect(460f, 180f, 1020f, 218f), pushSpeed = -195f),
             ConveyorSpec(PlatformRect(430f, 410f, 940f, 448f), pushSpeed = 205f),
             ConveyorSpec(PlatformRect(450f, 610f, 890f, 648f), pushSpeed = 190f)
         )
@@ -74,7 +74,7 @@ object World1StagesData {
 
         val droppingCeilingSpikes = SpikeStrip(left = 510f, baseY = 448f, count = 4, spikeWidth = 30f, spikeHeight = 40f)
         const val CEILING_SPIKES_INIT_Y = 448f
-        const val CEILING_SPIKES_TARGET_Y = 540f
+        const val CEILING_SPIKES_TARGET_Y = 518f
         const val CEILING_SPIKES_TRIGGER_X = 680f
         val exitDoor = PlatformRect(60f, 510f, 124f, 610f)
     }
@@ -95,7 +95,7 @@ object World1StagesData {
             PlatformRect(380f, 330f, 465f, 364f), // Troll overhead bonk block
             PlatformRect(745f, 350f, 855f, 382f),
             PlatformRect(580f, 260f, 700f, 292f),
-            PlatformRect(910f, 280f, 1020f, 312f)
+            PlatformRect(870f, 280f, 1000f, 312f)
         )
         val pitSpikes = listOf(
             SpikeStrip(left = 215f, baseY = 716f, count = 25, spikeWidth = 34f, spikeHeight = 36f)
@@ -125,8 +125,8 @@ object World1StagesData {
             // Reverse-Gravity Zone 2 floor & ceiling
             PlatformRect(720f, 600f, 980f, 680f),
             PlatformRect(720f, 72f, 980f, 108f, PlatformKind.CEILING),
-            // Upper-right switch balcony (leaves x=1125..1256 open drop shaft!)
-            PlatformRect(980f, 240f, 1125f, 276f),
+            // Upper-right switch balcony (leaves x=1175..1256 open drop shaft!)
+            PlatformRect(980f, 240f, 1175f, 276f),
             // Lower-right catch & backtrack floor to gated EXIT sanctuary
             PlatformRect(980f, 600f, 1256f, 680f),
             PlatformRect(440f, 600f, 720f, 680f)
@@ -137,7 +137,7 @@ object World1StagesData {
         )
         val floorSpikes = listOf(
             SpikeStrip(left = 260f, baseY = 600f, count = 3, spikeWidth = 30f, spikeHeight = 38f),
-            SpikeStrip(left = 745f, baseY = 600f, count = 3, spikeWidth = 30f, spikeHeight = 38f)
+            SpikeStrip(left = 740f, baseY = 600f, count = 2, spikeWidth = 30f, spikeHeight = 38f)
         )
         val ceilingSpikes = listOf(
             SpikeStrip(left = 190f, baseY = 108f, count = 2, spikeWidth = 30f, spikeHeight = 38f),
@@ -220,9 +220,9 @@ object World1StagesData {
         val leftSafeFloor = PlatformRect(24f, 580f, 300f, 680f)
         val bossPedestal = PlatformRect(870f, 580f, 1256f, 680f)
         val upperPlatforms = listOf(
-            PlatformRect(45f, 430f, 230f, 462f), // Left dodge balcony
+            PlatformRect(45f, 445f, 230f, 477f), // Left dodge balcony
             PlatformRect(330f, 315f, 640f, 347f), // Center high catwalk
-            PlatformRect(700f, 415f, 845f, 447f) // Right sniper perch
+            PlatformRect(700f, 435f, 845f, 467f) // Right sniper perch
         )
         val droppableFloors = listOf(
             PlatformRect(310f, 580f, 580f, 680f),

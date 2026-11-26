@@ -20,6 +20,15 @@ internal object World2Chambers {
             ),
             fakeM9Saves = listOf(
                 FakeM9SaveSpec(x = 840f, y = 558f)
+            ),
+            killerTrees = listOf(
+                KillerTreeSpec(
+                    x = 945f,
+                    baseY = 330f,
+                    behavior = TreeBetrayalType.TOPPLE_SIDEWAYS,
+                    triggerZone = PlatformRect(870f, 230f, 1005f, 335f),
+                    toppleDir = -1f
+                )
             )
         )
 
@@ -32,6 +41,23 @@ internal object World2Chambers {
             ),
             staticSpikes = listOf(
                 StaticSpikeSpec(left = 590f, baseY = 270f, count = 2, spikeWidth = 24f, spikeHeight = 32f)
+            ),
+            baitPortalPitfall = BaitPortalPitfallSpec(
+                platformRect = PlatformRect(200f, 555f, 350f, 590f),
+                portalRect = PlatformRect(253f, 459f, 297f, 555f),
+                triggerZone = PlatformRect(180f, 420f, 360f, 600f),
+                splitDistance = 50f
+            ),
+            rotatingWalls = listOf(
+                RotatingWallSpec(
+                    rect = PlatformRect(515f, 265f, 600f, 299f, PlatformKind.WALL),
+                    behavior = ShaftWallBehavior.ROTATE_45,
+                    triggerZone = PlatformRect(430f, 160f, 655f, 260f),
+                    targetAngle = 45f
+                )
+            ),
+            explosiveSaves = listOf(
+                ExplosiveSaveSpec(x = 1065f, y = 186f)
             )
         )
 
@@ -52,12 +78,21 @@ internal object World2Chambers {
             ),
             fakeM9Saves = listOf(
                 FakeM9SaveSpec(x = 1150f, y = 208f)
+            ),
+            killerTrees = listOf(
+                KillerTreeSpec(
+                    x = 1190f,
+                    baseY = 250f,
+                    behavior = TreeBetrayalType.APPLE_RING_DROP,
+                    triggerZone = PlatformRect(1125f, 150f, 1245f, 255f),
+                    appleCount = 6
+                )
             )
         )
 
         14 -> ChamberConfig(
             colorGates = listOf(
-                ColorGateSpec("s14_gate", PlatformRect(260f, 490f, 294f, 600f), PuzzleColor.MAGENTA)
+                ColorGateSpec("s14_gate", PlatformRect(260f, 470f, 294f, 600f), PuzzleColor.MAGENTA)
             ),
             colorSwitches = listOf(
                 ColorSwitchSpec("s14_bait", PlatformRect(905f, 186f, 945f, 220f), PuzzleColor.MAGENTA, isBait = true),
@@ -65,6 +100,14 @@ internal object World2Chambers {
             ),
             fakeM9Saves = listOf(
                 FakeM9SaveSpec(x = 730f, y = 178f)
+            ),
+            killerTrees = listOf(
+                KillerTreeSpec(
+                    x = 520f,
+                    baseY = 220f,
+                    behavior = TreeBetrayalType.LAUNCH_UPWARD,
+                    triggerZone = PlatformRect(475f, 120f, 575f, 225f)
+                )
             )
         )
 
@@ -83,6 +126,19 @@ internal object World2Chambers {
                     shiftedRect = PlatformRect(755f, 600f, 945f, 636f),
                     speed = 380f
                 )
+            ),
+            rainbowAppleRoom = RainbowAppleRoomSpec(
+                treeX = 805f,
+                treeY = 128f,
+                showerMinX = 610f,
+                showerMaxX = 1160f,
+                tiltTriggerZone = PlatformRect(560f, 120f, 920f, 300f),
+                spiralCenterX = 590f,
+                spiralCenterY = 470f,
+                spiralTriggerZone = PlatformRect(480f, 440f, 730f, 605f)
+            ),
+            explosiveSaves = listOf(
+                ExplosiveSaveSpec(x = 1090f, y = 546f)
             )
         )
 
@@ -96,6 +152,14 @@ internal object World2Chambers {
             staticSpikes = listOf(
                 StaticSpikeSpec(left = 40f, baseY = 430f, count = 2, spikeWidth = 24f, spikeHeight = 32f),
                 StaticSpikeSpec(left = 168f, baseY = 270f, count = 2, spikeWidth = 24f, spikeHeight = 32f)
+            ),
+            rotatingWalls = listOf(
+                RotatingWallSpec(
+                    rect = PlatformRect(95f, 355f, 175f, 389f, PlatformKind.WALL),
+                    behavior = ShaftWallBehavior.ROTATE_45,
+                    triggerZone = PlatformRect(24f, 240f, 235f, 350f),
+                    targetAngle = -45f
+                )
             )
         )
 
@@ -104,11 +168,21 @@ internal object World2Chambers {
                 ColorGateSpec("s17_gate", PlatformRect(1062f, 480f, 1094f, 590f), PuzzleColor.GREEN)
             ),
             colorSwitches = listOf(
-                ColorSwitchSpec("s17_bait", PlatformRect(920f, 176f, 960f, 210f), PuzzleColor.GREEN, isBait = true),
-                ColorSwitchSpec("s17_real", PlatformRect(1050f, 176f, 1090f, 210f), PuzzleColor.YELLOW, unlocksGateId = "s17_gate", isBait = false)
+                ColorSwitchSpec("s17_bait", PlatformRect(920f, 211f, 960f, 245f), PuzzleColor.GREEN, isBait = true),
+                ColorSwitchSpec("s17_real", PlatformRect(1050f, 211f, 1090f, 245f), PuzzleColor.YELLOW, unlocksGateId = "s17_gate", isBait = false)
             ),
             fakeM9Saves = listOf(
                 FakeM9SaveSpec(x = 295f, y = 418f)
+            ),
+            killerTrees = listOf(
+                KillerTreeSpec(
+                    x = 1125f,
+                    baseY = 245f,
+                    behavior = TreeBetrayalType.APPLE_RING_DROP,
+                    triggerZone = PlatformRect(1070f, 145f, 1170f, 250f),
+                    appleCount = 6,
+                    isFloating = true
+                )
             )
         )
 
@@ -137,6 +211,9 @@ internal object World2Chambers {
                     shiftedRect = PlatformRect(755f, 140f, 788f, 240f, PlatformKind.WALL),
                     speed = 340f
                 )
+            ),
+            explosiveSaves = listOf(
+                ExplosiveSaveSpec(x = 580f, y = 526f)
             )
         )
 
@@ -161,6 +238,26 @@ internal object World2Chambers {
             ),
             wallSigns = listOf(
                 WallSignSpec(1090f, 195f, "HERE", ArrowDir.DOWN)
+            ),
+            rotatingWalls = listOf(
+                RotatingWallSpec(
+                    rect = PlatformRect(1135f, 395f, 1220f, 429f, PlatformKind.WALL),
+                    behavior = ShaftWallBehavior.SLIDE_OPEN,
+                    triggerZone = PlatformRect(1075f, 260f, 1256f, 390f),
+                    slideOffsetX = -70f
+                )
+            ),
+            explosiveSaves = listOf(
+                ExplosiveSaveSpec(x = 1020f, y = 536f)
+            ),
+            killerTrees = listOf(
+                KillerTreeSpec(
+                    x = 695f,
+                    baseY = 590f,
+                    behavior = TreeBetrayalType.TOPPLE_SIDEWAYS,
+                    triggerZone = PlatformRect(640f, 490f, 735f, 595f),
+                    toppleDir = -1f
+                )
             )
         )
 

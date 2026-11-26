@@ -57,6 +57,7 @@ internal object ChamberLogic {
                 )
             )
         }
+        BetrayalTrapLogic.load(engine, cfg)
     }
 
     fun updateChamber(engine: GameEngine, dt: Float) {
@@ -115,6 +116,7 @@ internal object ChamberLogic {
                 wall.currentBottom = moveToward(wall.currentBottom, target.bottom, step)
             }
         }
+        BetrayalTrapLogic.update(engine, dt)
     }
 
     fun activateSwitch(engine: GameEngine, sw: ColorSwitchState, fromPlayerTouch: Boolean) {
@@ -200,6 +202,10 @@ internal object ChamberLogic {
             }
         }
 
+        if (BetrayalTrapLogic.handleBulletHits(engine, b)) {
+            return true
+        }
+
         return false
     }
 
@@ -266,6 +272,10 @@ internal object ChamberLogic {
                     return true
                 }
             }
+        }
+
+        if (BetrayalTrapLogic.checkHazards(engine)) {
+            return true
         }
 
         return false

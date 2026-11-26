@@ -44,15 +44,17 @@ object Stage1Data {
         // Lower-left starting floor
         PlatformRect(left = 24f, top = 600f, right = 320f, bottom = 680f),
         // Lower-middle safe floor (after fake green bridge)
-        PlatformRect(left = 480f, top = 600f, right = 730f, bottom = 680f),
+        PlatformRect(left = 480f, top = 600f, right = 740f, bottom = 680f),
         // Lower-right exit corridor floor
         PlatformRect(left = 830f, top = 600f, right = 1256f, bottom = 680f),
-        // Mid-tier balcony step up to upper story (left side of exit alcove roof)
-        PlatformRect(left = 920f, top = 476f, right = 1060f, bottom = 510f),
-        // Upper-right "HERE" trap ledge forming roof over exit alcove
-        PlatformRect(left = 1060f, top = 476f, right = 1256f, bottom = 510f, kind = PlatformKind.CEILING),
-        // Upper story floor (U-turn corridor leading left to paired switches)
-        PlatformRect(left = 24f, top = 340f, right = 840f, bottom = 376f)
+        // Stepping ledge 1 (105px up from lower floor)
+        PlatformRect(left = 620f, top = 495f, right = 760f, bottom = 528f),
+        // Stepping ledge 2 (80px up from Step 1, 65px below upper story)
+        PlatformRect(left = 790f, top = 415f, right = 930f, bottom = 448f),
+        // Optional upper-right "HERE" trap ledge (152px / 3.8x clearance above lower floor)
+        PlatformRect(left = 1010f, top = 415f, right = 1230f, bottom = 448f, kind = PlatformKind.CEILING),
+        // Upper story balcony (U-turn corridor leading left to paired switches)
+        PlatformRect(left = 24f, top = 350f, right = 760f, bottom = 386f)
     )
 
     // Trap 1: Normal-looking green bridge platform that suddenly falls when stepped on
@@ -71,22 +73,22 @@ object Stage1Data {
     const val GALLON_HEIGHT = 76f
     const val GALLON_TRIGGER_LEFT = 515f
     const val GALLON_TRIGGER_RIGHT = 655f
-    const val GALLON_LAND_Y = 340f
+    const val GALLON_LAND_Y = 350f
 
-    // Trap 3: Hidden red spikes on the lower floor that suddenly pop up before the gated EXIT door
+    // Trap 3: Hidden red spikes in open-sky section of lower floor before the gated EXIT alcove
     val popupSpikesSpec = SpikeStrip(
-        left = 942f,
+        left = 885f,
         baseY = 600f,
         count = 3,
         spikeWidth = 28f,
-        spikeHeight = 40f
+        spikeHeight = 36f
     )
-    const val POPUP_SPIKES_TRIGGER_X = 900f
+    const val POPUP_SPIKES_TRIGGER_X = 850f
 
     // Static pit warning spikes below lower gaps
     val pitSpikes = listOf(
         SpikeStrip(left = 328f, baseY = 716f, count = 4, spikeWidth = 36f, spikeHeight = 36f),
-        SpikeStrip(left = 736f, baseY = 716f, count = 3, spikeWidth = 30f, spikeHeight = 36f)
+        SpikeStrip(left = 744f, baseY = 716f, count = 3, spikeWidth = 28f, spikeHeight = 36f)
     )
 
     // EXIT door behind the Yellow Energy Gate on the lower-right alcove

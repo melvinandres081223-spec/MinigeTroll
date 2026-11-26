@@ -22,8 +22,8 @@ object Stage3Data {
         // Lower-right catch alcove after wrapping through the pit
         Stage1Data.PlatformRect(left = 995f, top = 580f, right = 1256f, bottom = 630f),
         // Step-up climbing ledges to the EXIT alcove
-        Stage1Data.PlatformRect(left = 1170f, top = 455f, right = 1256f, bottom = 488f),
-        Stage1Data.PlatformRect(left = 1070f, top = 340f, right = 1175f, bottom = 374f)
+        Stage1Data.PlatformRect(left = 1175f, top = 455f, right = 1256f, bottom = 488f),
+        Stage1Data.PlatformRect(left = 1070f, top = 340f, right = 1165f, bottom = 374f)
     )
 
     // Trap 1: Invisible Jump-Blocker Blocks floating mid-air above the first pit (x: 200..360)
