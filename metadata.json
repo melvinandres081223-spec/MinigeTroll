@@ -1,0 +1,6 @@
+{
+  "name": "Minige Troll",
+  "description": "A 2D hardcore rage platformer inspired by I Wanna Be The Guy, with 60fps SurfaceView physics, customizable touch/gamepad controls, retro audio, and Stage 1 troll traps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
