@@ -128,6 +128,16 @@ class GameEngine(
     var stageBannerText: String = ""
         private set
 
+    // Unified multi-tiered chamber state (Stages 1..20)
+    var chamberConfig: ChamberConfig = ChamberConfig()
+    val colorGates = mutableListOf<ColorGateState>()
+    val colorSwitches = mutableListOf<ColorSwitchState>()
+    val extendingSpikes = mutableListOf<ExtendingSpikeState>()
+    val fakeM9Saves = mutableListOf<FakeM9SaveState>()
+    val shiftingWalls = mutableListOf<ShiftingWallState>()
+    val activatedTriggerIds = mutableSetOf<String>()
+    val activatedTriggerIdsAtSave = mutableSetOf<String>()
+
     private val rng = Random(System.nanoTime())
 
     init {
@@ -174,9 +184,15 @@ class GameEngine(
         if (clearSaveBox) {
             saveBox.isSaved = false
             saveBox.flashTimer = 0f
+            activatedTriggerIdsAtSave.clear()
         }
 
         configureSaveBoxForStage()
+        ChamberLogic.loadChamber(
+            engine = this,
+            stage = currentStage,
+            preserveCheckpointTriggers = !clearSaveBox && saveBox.isSaved
+        )
 
         val useCheckpoint = (currentStage in 2..9 || currentStage in 11..19) && saveBox.isSaved
         val (startX, startY) = stageStartCoords(currentStage)
@@ -464,6 +480,7 @@ class GameEngine(
             return
         }
 
+        ChamberLogic.updateChamber(this, dt)
         updatePlayer(dt, input)
         updateBullets(dt)
         when (currentStage) {
@@ -491,7 +508,7 @@ class GameEngine(
     }
 
     internal fun currentSolidPlatforms(): List<Stage1Data.PlatformRect> {
-        return when (currentStage) {
+        val base = when (currentStage) {
             1 -> Stage1Data.solidPlatforms
             2 -> Stage2Data.solidPlatforms
             3 -> Stage3Data.solidPlatforms
@@ -501,7 +518,8 @@ class GameEngine(
             7 -> World1StagesData.Stage7.solids
             8 -> World1StagesData.Stage8.solids
             9 -> World1StagesData.Stage9.solids
-            10 -> listOf(World1StagesData.Stage10.leftSafeFloor, World1StagesData.Stage10.bossPedestal)
+            10 -> listOf(World1StagesData.Stage10.leftSafeFloor, World1StagesData.Stage10.bossPedestal) +
+                World1StagesData.Stage10.upperPlatforms
             11 -> World2StagesData.Stage11.solids
             12 -> World2StagesData.Stage12.solids
             13 -> World2StagesData.Stage13.solids
@@ -515,6 +533,7 @@ class GameEngine(
             19 -> World2StagesData.Stage19.solids
             else -> World2StagesData.Stage20.solids
         }
+        return if (shiftingWalls.isEmpty()) base else base + shiftingWalls.map { it.asPlatformRect() }
     }
 
     private fun currentInvisibleBlocks(): List<InvisibleBlockState> {
@@ -715,6 +734,12 @@ class GameEngine(
     }
 
     private fun resolveExtraHorizontalCollisions(effectiveVx: Float) {
+        for (gate in colorGates) {
+            if (!gate.unlocked) {
+                val r = gate.spec.rect
+                resolveHorizontalRect(r.left, r.top, r.right, r.bottom, effectiveVx)
+            }
+        }
         when (currentStage) {
             2 -> {
                 if (slammingBlock.slamPhase != SlamPhase.SLAMMING) {
@@ -778,6 +803,22 @@ class GameEngine(
     }
 
     private fun resolveExtraVerticalCollisions(prevBottom: Float, prevTop: Float) {
+        for (gate in colorGates) {
+            if (!gate.unlocked) {
+                val r = gate.spec.rect
+                if (rectsOverlap(player.left, player.top, player.right, player.bottom, r.left, r.top, r.right, r.bottom)) {
+                    if (player.vy >= 0f && prevBottom <= r.top + 14f) {
+                        player.y = r.top - player.height
+                        player.vy = 0f
+                        player.isGrounded = true
+                        player.jumpsRemaining = 2
+                    } else if (player.vy < 0f && prevTop >= r.bottom - 14f) {
+                        player.y = r.bottom
+                        player.vy = 0f
+                    }
+                }
+            }
+        }
         when (currentStage) {
             1 -> {
                 if (!fakeFloor.triggered) {
@@ -964,6 +1005,11 @@ class GameEngine(
                 continue
             }
 
+            if (ChamberLogic.handleBulletHitsChamber(this, b)) {
+                iterator.remove()
+                continue
+            }
+
             if (currentStage >= 11) {
                 if (World2StageLogic.updateBulletsForWorld2(this, b, solids)) {
                     iterator.remove()
@@ -1057,6 +1103,8 @@ class GameEngine(
     internal fun activateSaveBox() {
         saveBox.isSaved = true
         saveBox.flashTimer = 0.28f
+        activatedTriggerIdsAtSave.clear()
+        activatedTriggerIdsAtSave.addAll(activatedTriggerIds)
         soundEffects?.playSave()
         spawnSaveSparks(saveBox.x + saveBox.size * 0.5f, saveBox.y + saveBox.size * 0.5f)
     }
@@ -1064,6 +1112,8 @@ class GameEngine(
     internal fun triggerStage18FloorShift() {
         stage18FloorShifted = true
         stage18ShiftOffset = World2StagesData.Stage18.SHIFT_AMOUNT_Y
+        ChamberLogic.activateTriggerId(this, "s18_shift")
+        activatedTriggerIdsAtSave.add("s18_shift")
         screenShakeTimer = 0.22f
         stageBannerTimer = 2.0f
         stageBannerText = "HUD GLITCH: FLOOR SHIFTED +80PX!"
@@ -1131,6 +1181,15 @@ class GameEngine(
         soundEffects?.playDoubleJump()
     }
 
+    internal fun playSwitchUnlockSound() {
+        soundEffects?.playSave()
+    }
+
+    internal fun showShortBanner(text: String) {
+        stageBannerText = text
+        stageBannerTimer = 1.4f
+    }
+
     internal fun triggerLightShake(duration: Float) {
         screenShakeTimer = max(screenShakeTimer, duration)
     }
@@ -1153,7 +1212,7 @@ class GameEngine(
         if (!flyingGallon.triggered) {
             if (player.right > Stage1Data.GALLON_TRIGGER_LEFT &&
                 player.left < Stage1Data.GALLON_TRIGGER_RIGHT &&
-                player.bottom <= 520f
+                player.bottom <= Stage1Data.GALLON_LAND_Y + 14f
             ) {
                 flyingGallon.triggered = true
                 flyingGallon.vy = 290f
@@ -1162,20 +1221,23 @@ class GameEngine(
         } else if (!flyingGallon.landed) {
             flyingGallon.vy = min(1600f, flyingGallon.vy + 2650f * dt)
             flyingGallon.y += flyingGallon.vy * dt
-            val middleTop = Stage1Data.solidPlatforms[1].top
-            if (flyingGallon.bottom >= middleTop) {
-                flyingGallon.y = middleTop - flyingGallon.height
+            val landY = Stage1Data.GALLON_LAND_Y
+            if (flyingGallon.bottom >= landY) {
+                flyingGallon.y = landY - flyingGallon.height
                 flyingGallon.vy = 0f
                 flyingGallon.landed = true
                 screenShakeTimer = 0.10f
-                spawnImpactSparks(flyingGallon.left + flyingGallon.width * 0.5f, middleTop)
+                spawnImpactSparks(flyingGallon.left + flyingGallon.width * 0.5f, landY)
             }
         }
         if (flyingGallon.wobbleTimer > 0f) {
             flyingGallon.wobbleTimer = max(0f, flyingGallon.wobbleTimer - dt)
         }
 
-        if (!popupSpikes.triggered && player.right >= Stage1Data.POPUP_SPIKES_TRIGGER_X) {
+        if (!popupSpikes.triggered &&
+            player.bottom > 520f &&
+            player.right >= Stage1Data.POPUP_SPIKES_TRIGGER_X
+        ) {
             popupSpikes.triggered = true
             soundEffects?.playTrapTrigger()
         }
@@ -1201,7 +1263,7 @@ class GameEngine(
             SlamPhase.IDLE -> {
                 if (player.right > Stage2Data.SLAM_BLOCK_TRIGGER_LEFT &&
                     player.left < Stage2Data.SLAM_BLOCK_TRIGGER_RIGHT &&
-                    player.bottom <= Stage2Data.SLAM_BLOCK_FLOOR_Y + 8f
+                    player.bottom in 270f..(Stage2Data.SLAM_BLOCK_FLOOR_Y + 8f)
                 ) {
                     slammingBlock.slamPhase = SlamPhase.SLAMMING
                     slammingBlock.vy = 360f
@@ -1276,10 +1338,12 @@ class GameEngine(
         val pTop = player.top + 3f
         val pBottom = player.bottom - 2f
 
-        if (player.top > Stage1Data.WORLD_HEIGHT + 16f) {
+        if (!ChamberLogic.checkVerticalScreenWrap(this) && player.top > Stage1Data.WORLD_HEIGHT + 16f) {
             triggerDeath()
             return
         }
+
+        if (ChamberLogic.checkChamberHazards(this)) return
 
         if (rectsOverlap(pLeft, pTop, pRight, pBottom, flyingGallon.left + 5f, flyingGallon.top + 6f, flyingGallon.right - 5f, flyingGallon.bottom - 4f)) {
             triggerDeath()
@@ -1313,10 +1377,12 @@ class GameEngine(
         val pTop = player.top + 3f
         val pBottom = player.bottom - 2f
 
-        if (player.top > Stage1Data.WORLD_HEIGHT + 16f) {
+        if (!ChamberLogic.checkVerticalScreenWrap(this) && player.top > Stage1Data.WORLD_HEIGHT + 16f) {
             triggerDeath()
             return
         }
+
+        if (ChamberLogic.checkChamberHazards(this)) return
 
         if (rectsOverlap(pLeft, pTop, pRight, pBottom, movingSpikes.x + 5f, movingSpikes.baseY - movingSpikes.spikeHeight + 6f, movingSpikes.right - 5f, movingSpikes.baseY)) {
             triggerDeath()
@@ -1349,10 +1415,12 @@ class GameEngine(
         val pTop = player.top + 3f
         val pBottom = player.bottom - 2f
 
-        if (player.top > Stage1Data.WORLD_HEIGHT + 16f) {
+        if (!ChamberLogic.checkVerticalScreenWrap(this) && player.top > Stage1Data.WORLD_HEIGHT + 16f) {
             triggerDeath()
             return
         }
+
+        if (ChamberLogic.checkChamberHazards(this)) return
 
         val cs = Stage3Data.ceilingSpikes
         if (rectsOverlap(pLeft, pTop, pRight, pBottom, cs.left + 5f, cs.baseY, cs.right - 5f, cs.baseY + cs.spikeHeight - 6f)) {

@@ -323,7 +323,7 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
 
     private fun renderStage10(canvas: Canvas, engine: GameEngine) {
         val s10 = World1StagesData.Stage10
-        r.drawSolidPlatforms(canvas, listOf(s10.leftSafeFloor, s10.bossPedestal))
+        r.drawSolidPlatforms(canvas, listOf(s10.leftSafeFloor, s10.bossPedestal) + s10.upperPlatforms)
 
         // Droppable middle floors
         for (floor in engine.stage10Floors) {

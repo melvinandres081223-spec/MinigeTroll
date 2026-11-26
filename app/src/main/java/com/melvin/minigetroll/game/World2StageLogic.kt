@@ -125,7 +125,10 @@ internal object World2StageLogic {
         updateSawList(engine.stage11Saws, dt)
         val cs = engine.stage11CeilingSaw
         cs.angle += 420f * dt
-        if (!cs.triggered && engine.player.right >= World2StagesData.Stage11.CEILING_SAW_TRIGGER_X) {
+        if (!cs.triggered &&
+            engine.player.bottom > 440f &&
+            engine.player.right >= World2StagesData.Stage11.CEILING_SAW_TRIGGER_X
+        ) {
             cs.triggered = true
             cs.vy = 260f
             engine.playTrapSound()
@@ -350,10 +353,12 @@ internal object World2StageLogic {
         val pTop = p.top + 3f
         val pBottom = p.bottom - 2f
 
-        if (p.top > Stage1Data.WORLD_HEIGHT + 16f || p.bottom < -60f) {
+        if ((!ChamberLogic.checkVerticalScreenWrap(engine) && p.top > Stage1Data.WORLD_HEIGHT + 16f) || p.bottom < -60f) {
             engine.triggerDeath()
             return
         }
+
+        if (ChamberLogic.checkChamberHazards(engine)) return
 
         when (engine.currentStage) {
             11 -> {

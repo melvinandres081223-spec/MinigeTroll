@@ -5,10 +5,12 @@ import com.melvin.minigetroll.game.BackgroundTheme
 import com.melvin.minigetroll.game.FloorDropPhase
 import com.melvin.minigetroll.game.GameEngine
 import com.melvin.minigetroll.game.GamePhase
+import com.melvin.minigetroll.game.PuzzleColor
 import com.melvin.minigetroll.game.SlamPhase
 import com.melvin.minigetroll.game.Stage1Data
 import com.melvin.minigetroll.game.Stage2Data
 import com.melvin.minigetroll.game.Stage3Data
+import com.melvin.minigetroll.game.World1Chambers
 import com.melvin.minigetroll.game.World1StagesData
 import com.melvin.minigetroll.game.World2StagesData
 import org.junit.Assert.assertEquals
@@ -55,15 +57,15 @@ class GameEngineTest {
     }
 
     @Test
-    fun `trap 2 flying gallon drops when player walks underneath`() {
+    fun `trap 2 flying gallon drops when player walks on stage 1 upper story`() {
         val engine = GameEngine()
         val initialY = engine.flyingGallon.y
         engine.player.x = 550f
-        engine.player.y = 456f
+        engine.player.y = 300f
         engine.player.isGrounded = true
 
         engine.update(dt, InputSnapshot(moveRight = true))
-        assertTrue("Flying gallon should trigger underneath", engine.flyingGallon.triggered)
+        assertTrue("Flying gallon should trigger on upper story", engine.flyingGallon.triggered)
 
         repeat(15) { engine.update(dt, InputSnapshot()) }
         assertTrue("Flying gallon should fall rapidly", engine.flyingGallon.y > initialY + 80f)
@@ -73,15 +75,93 @@ class GameEngineTest {
     fun `trap 3 popup spikes emerge before exit door and kill on contact`() {
         val engine = GameEngine()
         engine.player.x = Stage1Data.POPUP_SPIKES_TRIGGER_X - 10f
-        engine.player.y = 480f
+        engine.player.y = 560f
         engine.player.isGrounded = true
 
-        repeat(25) { engine.update(dt, InputSnapshot(moveRight = true)) }
-        assertTrue("Popup spikes should trigger near exit", engine.popupSpikes.triggered)
+        var ticks = 0
+        while (engine.phase == GamePhase.PLAYING && ticks < 25) {
+            engine.update(dt, InputSnapshot(moveRight = true))
+            ticks++
+        }
+        assertTrue("Popup spikes should trigger on lower exit floor", engine.popupSpikes.triggered)
         assertEquals(GamePhase.GAME_OVER, engine.phase)
         assertEquals(1, engine.deathCount)
         assertTrue("Blood explosion should spawn particles", engine.bloodParticles.isNotEmpty())
         assertTrue("Screen shake should activate on death", engine.screenShakeTimer > 0f)
+    }
+
+    @Test
+    fun `color coded bait switch turns to spikes and opposite switch unlocks gate`() {
+        val engine = GameEngine(initialStage = 1, initialUnlockedStage = 1)
+        val gate = engine.colorGates.first()
+        val baitSwitch = engine.colorSwitches.first { it.spec.isBait }
+        val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
+
+        assertEquals(PuzzleColor.YELLOW, gate.spec.color)
+        assertEquals(PuzzleColor.YELLOW, baitSwitch.spec.color)
+        assertEquals(PuzzleColor.GREEN, realSwitch.spec.color)
+        assertFalse("Yellow gate should start locked", gate.unlocked)
+
+        // Shooting the matching Yellow bait switch converts it into spikes without unlocking the gate
+        engine.player.x = baitSwitch.spec.rect.left - 50f
+        engine.player.y = baitSwitch.spec.rect.bottom - engine.player.height
+        engine.player.facingRight = true
+        engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+
+        assertTrue("Bait switch should transform into spikes", baitSwitch.triggeredAsBait)
+        assertFalse("Gate should remain locked after hitting bait", gate.unlocked)
+
+        // Walking onto triggered bait switch spikes kills player
+        engine.player.x = baitSwitch.spec.rect.left + 8f
+        engine.player.y = baitSwitch.spec.rect.bottom - engine.player.height
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+
+        // Reset and activate the opposite-color Green switch -> unlocks Yellow gate
+        engine.resetStage()
+        engine.player.x = realSwitch.spec.rect.left + 8f
+        engine.player.y = realSwitch.spec.rect.bottom - engine.player.height
+        engine.update(dt, InputSnapshot())
+        assertTrue("Opposite-color switch should activate", engine.colorSwitches.first { !it.spec.isBait }.activated)
+        assertTrue("Energy gate should unlock", engine.colorGates.first().unlocked)
+    }
+
+    @Test
+    fun `wall sign clue and extending 2_5x spikes trigger on stage 1 trap roof`() {
+        val engine = GameEngine(initialStage = 1, initialUnlockedStage = 1)
+        assertTrue("Stage 1 should include HERE wall sign clue", World1Chambers.configFor(1).wallSigns.any { it.text == "HERE" })
+        val ext = engine.extendingSpikes.first()
+        assertEquals(1.0f, ext.currentScale, 0.01f)
+
+        // Enter the "HERE" upper-right roof triggerZone to sprout 2.5x spikes, then walk into them
+        engine.player.x = ext.spec.triggerZone.left + 8f
+        engine.player.y = ext.spec.baseY - engine.player.height
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+
+        assertTrue("Extending spikes should trigger", ext.triggered)
+        assertEquals(2.5f, ext.currentScale, 0.05f)
+
+        repeat(15) {
+            if (engine.phase == GamePhase.PLAYING) {
+                engine.update(dt, InputSnapshot(moveRight = true))
+            }
+        }
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+    }
+
+    @Test
+    fun `fake M9 save box triggers popup spikes on touch or shot`() {
+        val engine = GameEngine(initialStage = 1, initialUnlockedStage = 1)
+        val m9 = engine.fakeM9Saves.first()
+        engine.player.x = m9.left - 50f
+        engine.player.y = m9.top + 4f
+        engine.player.facingRight = true
+        engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+
+        assertTrue("Fake M9 save box should trigger spikes when shot", m9.triggered)
+        assertTrue("Fake M9 save box should sprout spikes", m9.spikeHeight > 10f)
     }
 
     @Test
@@ -112,7 +192,7 @@ class GameEngineTest {
     fun `stage 2 save box turns green when shot and saves respawn point`() {
         val engine = GameEngine(initialStage = 2, initialUnlockedStage = 2)
         engine.player.x = Stage2Data.SAVE_BOX_X - 50f
-        engine.player.y = 460f
+        engine.player.y = 380f
         engine.player.facingRight = true
         engine.player.isGrounded = true
 
@@ -132,7 +212,7 @@ class GameEngineTest {
     }
 
     @Test
-    fun `stage 2 moving spikes patrol horizontally across first bridge`() {
+    fun `stage 2 moving spikes patrol horizontally across top story bridge`() {
         val engine = GameEngine(initialStage = 2, initialUnlockedStage = 2)
         val startX = engine.movingSpikes.x
 
@@ -150,13 +230,14 @@ class GameEngineTest {
     fun `stage 2 slamming ceiling block slams down then rises back up`() {
         val engine = GameEngine(initialStage = 2, initialUnlockedStage = 2)
         engine.player.x = Stage2Data.SLAM_BLOCK_TRIGGER_LEFT + 15f
-        engine.player.y = 460f
+        engine.player.y = 380f
         engine.player.isGrounded = true
 
         engine.update(dt, InputSnapshot())
         assertEquals(SlamPhase.SLAMMING, engine.slammingBlock.slamPhase)
 
         engine.player.x = 500f
+        engine.player.y = 380f
         repeat(45) { engine.update(dt, InputSnapshot()) }
         assertTrue(
             "Slamming block should have hit floor and paused or started rising",
@@ -173,14 +254,14 @@ class GameEngineTest {
         val engine = GameEngine(initialStage = 2, initialUnlockedStage = 2)
         val initialDoorLeft = engine.movingDoor.left
 
-        engine.player.x = 890f - engine.player.width
-        engine.player.y = 480f
+        engine.player.x = 520f
+        engine.player.y = 580f
         engine.player.isGrounded = true
 
         engine.update(dt, InputSnapshot(moveRight = true))
         assertTrue("Moving exit door should trigger within 120px", engine.movingDoor.triggered)
 
-        repeat(30) { engine.update(dt, InputSnapshot()) }
+        repeat(45) { engine.update(dt, InputSnapshot()) }
         assertTrue("Door should slide further right", engine.movingDoor.left > initialDoorLeft + 100f)
         assertEquals(Stage2Data.DOOR_TARGET_LEFT, engine.movingDoor.left, 0.5f)
 
@@ -244,10 +325,29 @@ class GameEngineTest {
     }
 
     @Test
+    fun `stage 3 vertical screen wrap shaft warps falling player to top at high speed`() {
+        val engine = GameEngine(initialStage = 3, initialUnlockedStage = 3)
+        engine.player.x = 870f
+        engine.player.y = Stage1Data.WORLD_HEIGHT + 10f
+        engine.player.vy = 300f
+
+        engine.update(dt, InputSnapshot())
+        assertEquals("Player inside wrap shaft should not die at bottom", GamePhase.PLAYING, engine.phase)
+        assertTrue("Player should wrap to top of screen", engine.player.y < 20f)
+        assertTrue("Wrapped player should fall at high speed", engine.player.vy >= 560f)
+
+        // Falling outside wrap shaft still causes death
+        engine.player.x = 240f
+        engine.player.y = Stage1Data.WORLD_HEIGHT + 24f
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+    }
+
+    @Test
     fun `stage 3 fake save launches ambush gallon and exit advances to stage 4`() {
         val engine = GameEngine(initialStage = 3, initialUnlockedStage = 3)
         engine.player.x = Stage3Data.FAKE_SAVE_X - 50f
-        engine.player.y = 480f
+        engine.player.y = 540f
         engine.player.facingRight = true
         engine.player.isGrounded = true
 
@@ -270,8 +370,8 @@ class GameEngineTest {
     @Test
     fun `stage 3 trap 1 is passable with low hop and double jump`() {
         val engine = GameEngine(initialStage = 3, initialUnlockedStage = 3)
-        engine.player.x = 152f
-        engine.player.y = 480f
+        engine.player.x = 162f
+        engine.player.y = 560f
         engine.player.isGrounded = true
 
         // Short hop (press jump 1 frame, release immediately) while moving right
@@ -281,17 +381,17 @@ class GameEngineTest {
 
         // Double jump once past the first invisible block
         engine.update(dt, InputSnapshot(moveRight = true, jumpHeld = true, jumpJustPressed = true))
-        repeat(45) { engine.update(dt, InputSnapshot(moveRight = true, jumpHeld = true)) }
+        repeat(30) { engine.update(dt, InputSnapshot(moveRight = true, jumpHeld = true)) }
 
         assertEquals(GamePhase.PLAYING, engine.phase)
         assertTrue(
-            "Player should land safely on the second platform",
-            engine.player.x >= Stage3Data.solidPlatforms[1].left && engine.player.y <= 460f
+            "Player should cross pit onto reverse gravity shaft floor",
+            engine.player.x >= Stage3Data.solidPlatforms[1].left
         )
     }
 
     @Test
-    fun `stage 4 spawns alternating gallons explodes fake save and disappears bridge`() {
+    fun `stage 4 spawns alternating gallons explodes fake save shifts bridge and disappears bridge`() {
         val engine = GameEngine(initialStage = 4, initialUnlockedStage = 4)
 
         // Wait for two periodic gallons at alternating heights
@@ -303,47 +403,65 @@ class GameEngineTest {
             engine.dynamicGallons[1].y
         )
 
-        // Shoot decoy fake save box
+        // Shoot decoy fake save box on mid-left step
         engine.dynamicGallons.clear()
-        engine.player.x = World1StagesData.Stage4.FAKE_SAVE_X - 60f
-        engine.player.y = 460f
+        engine.player.x = World1StagesData.Stage4.FAKE_SAVE_X - 55f
+        engine.player.y = 430f
         engine.player.facingRight = true
         engine.player.isGrounded = true
         engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
         repeat(15) { engine.update(dt, InputSnapshot()) }
         assertTrue("Stage 4 decoy SAVE? box should explode when shot", engine.fakeSaveBox.triggered)
 
+        // Trigger opposite-color Cyan switch -> unlocks Magenta gate & shifts lower bridge into place
+        val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
+        engine.player.x = realSwitch.spec.rect.left + 6f
+        engine.player.y = realSwitch.spec.rect.bottom - engine.player.height
+        repeat(45) {
+            engine.dynamicGallons.clear()
+            engine.update(dt, InputSnapshot())
+        }
+        assertTrue("Magenta gate should unlock", engine.colorGates.first().unlocked)
+        assertTrue("Shifting bridge should become active", engine.shiftingWalls.first().active)
+        assertEquals(600f, engine.shiftingWalls.first().currentTop, 1f)
+
         // Step on disappearing bridge
         engine.player.x = World1StagesData.Stage4.disappearingBridge.left + 40f
         engine.player.y = World1StagesData.Stage4.disappearingBridge.top - engine.player.height - 2f
-        repeat(6) { engine.update(dt, InputSnapshot()) }
+        repeat(6) {
+            engine.dynamicGallons.clear()
+            engine.update(dt, InputSnapshot())
+        }
         assertTrue("Disappearing bridge should trigger when stepped on", engine.stage4Bridge.steppedOn)
-        repeat(20) { engine.update(dt, InputSnapshot()) }
+        repeat(20) {
+            engine.dynamicGallons.clear()
+            engine.update(dt, InputSnapshot())
+        }
         assertTrue("Disappearing bridge should vanish shortly after stepping on it", engine.stage4Bridge.gone)
     }
 
     @Test
-    fun `stage 5 conveyors push player and ceiling spikes drop near exit`() {
+    fun `stage 5 conveyors push player and ceiling spikes drop in basement`() {
         val engine = GameEngine(initialStage = 5, initialUnlockedStage = 5)
         val firstConv = World1StagesData.Stage5.conveyors[0]
-        engine.player.x = firstConv.rect.left + 40f
+        engine.player.x = firstConv.rect.left + 200f
         engine.player.y = firstConv.rect.top - engine.player.height
         engine.player.isGrounded = true
         val startX = engine.player.x
 
         repeat(20) { engine.update(dt, InputSnapshot()) }
-        assertTrue("Conveyor should push player rightward without input", engine.player.x > startX + 30f)
+        assertTrue("Top conveyor should push player leftward without input", engine.player.x < startX - 30f)
 
         val initSpikeY = engine.stage5CeilingSpikeY
-        engine.player.x = World1StagesData.Stage5.CEILING_SPIKES_TRIGGER_X + 10f
-        engine.player.y = 440f
+        engine.player.x = World1StagesData.Stage5.CEILING_SPIKES_TRIGGER_X - 10f
+        engine.player.y = 570f
         repeat(20) { engine.update(dt, InputSnapshot()) }
         assertTrue("Dropping ceiling spikes should trigger and descend", engine.stage5CeilingSpikeTriggered)
         assertTrue(engine.stage5CeilingSpikeY > initSpikeY + 50f)
     }
 
     @Test
-    fun `stage 6 invisible maze reveals and fake exit drops while real exit advances`() {
+    fun `stage 6 invisible maze reveals switch unlocks gate and fake exit drops`() {
         val engine = GameEngine(initialStage = 6, initialUnlockedStage = 6)
         val maze0 = World1StagesData.Stage6.invisibleMazeBlocks[0]
         engine.player.x = maze0.left + 20f
@@ -361,7 +479,13 @@ class GameEngineTest {
         repeat(10) { engine.update(dt, InputSnapshot()) }
         assertTrue(engine.stage6FakeExitDropY > 10f)
 
-        // Enter real upper exit door -> Stage 7
+        // Activate Yellow switch then enter real upper exit door -> Stage 7
+        val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
+        engine.player.x = realSwitch.spec.rect.left + 8f
+        engine.player.y = realSwitch.spec.rect.bottom - engine.player.height
+        engine.update(dt, InputSnapshot())
+        assertTrue("Green gate should unlock", engine.colorGates.first().unlocked)
+
         val realDoor = World1StagesData.Stage6.realExitDoor
         engine.player.x = realDoor.left + 12f
         engine.player.y = realDoor.top + 20f
@@ -381,9 +505,9 @@ class GameEngineTest {
         assertTrue("Player should be in first reverse gravity zone", engine.isInReverseGravity)
 
         engine.player.x = World1StagesData.Stage7.SAVE_X
-        engine.player.y = 450f
+        engine.player.y = 190f
         engine.update(dt, InputSnapshot())
-        assertFalse("Middle save island should have normal gravity", engine.isInReverseGravity)
+        assertFalse("Middle save catwalk should have normal gravity", engine.isInReverseGravity)
 
         engine.player.x = zone2.left + 40f
         engine.player.y = 320f
@@ -392,7 +516,7 @@ class GameEngineTest {
     }
 
     @Test
-    fun `stage 8 platforms crumble after 0_4s and top gallons rain down`() {
+    fun `stage 8 platforms crumble after 0_4s top gallons rain and wrap shaft loops`() {
         val engine = GameEngine(initialStage = 8, initialUnlockedStage = 8)
         val c0 = World1StagesData.Stage8.crumblePlatforms[0]
         engine.player.x = c0.left + 30f
@@ -403,12 +527,24 @@ class GameEngineTest {
         repeat(28) { engine.update(dt, InputSnapshot()) }
         assertTrue("Crumble platform should vanish after 0.4s", engine.stage8Crumbles[0].gone)
 
+        // Move player to safe start floor while waiting for raining gallons
+        engine.player.x = World1StagesData.Stage8.START_X
+        engine.player.y = World1StagesData.Stage8.START_Y
+        engine.player.vy = 0f
         repeat(45) { engine.update(dt, InputSnapshot()) }
         assertTrue("Raining 5GAL gallons should spawn in Stage 8", engine.dynamicGallons.isNotEmpty())
+
+        // Verify right-side screen wrap shaft
+        engine.dynamicGallons.clear()
+        engine.player.x = 1140f
+        engine.player.y = Stage1Data.WORLD_HEIGHT + 10f
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.PLAYING, engine.phase)
+        assertTrue(engine.player.y < 20f)
     }
 
     @Test
-    fun `stage 9 lasers pulse and chasing spike wall advances`() {
+    fun `stage 9 lasers pulse and chasing spike wall advances in lower sprint corridor`() {
         val engine = GameEngine(initialStage = 9, initialUnlockedStage = 9)
         var sawActiveLaser = false
         repeat(130) {
@@ -421,7 +557,7 @@ class GameEngineTest {
 
         val initWallX = engine.stage9WallX
         engine.player.x = World1StagesData.Stage9.WALL_TRIGGER_X + 20f
-        engine.player.y = 470f
+        engine.player.y = 560f
         engine.update(dt, InputSnapshot())
         assertTrue("Chasing spike wall should activate", engine.stage9WallActive)
         repeat(20) { engine.update(dt, InputSnapshot()) }
@@ -429,9 +565,10 @@ class GameEngineTest {
     }
 
     @Test
-    fun `stage 10 gallon king boss takes bullet damage attacks and defeating it advances to stage 11`() {
+    fun `stage 10 multi-tiered arena has upper platforms and defeating gallon king advances to stage 11`() {
         val engine = GameEngine(initialStage = 10, initialUnlockedStage = 10)
         assertEquals(World1StagesData.Stage10.BOSS_MAX_HP, engine.boss.hp)
+        assertTrue("Stage 10 should expose multi-tiered upper dodge platforms", engine.currentSolidPlatforms().size >= 5)
 
         // Boss performs attacks over time (bouncing gallons, shockwaves, droppable floors)
         var sawBossAttack = false
@@ -446,17 +583,17 @@ class GameEngineTest {
         }
         assertTrue("Gallon King Boss should execute attack phases", sawBossAttack)
 
-        // Shoot boss from pedestal range until defeated
+        // Shoot boss from upper sniper perch until defeated
         engine.dynamicGallons.clear()
         engine.shockwaves.clear()
-        engine.player.x = 840f
-        engine.player.y = 420f
+        engine.player.x = 760f
+        engine.player.y = 375f
         engine.player.facingRight = true
         val initialHp = engine.boss.hp
 
         repeat(450) {
             if (!engine.boss.isDefeated) {
-                engine.player.y = 420f
+                engine.player.y = 375f
                 engine.player.vy = 0f
                 engine.dynamicGallons.clear()
                 engine.shockwaves.clear()
@@ -477,7 +614,7 @@ class GameEngineTest {
     }
 
     @Test
-    fun `stage 11 sawblades patrol and ceiling saw drops near exit`() {
+    fun `stage 11 sawblades patrol and ceiling saw drops near gated exit`() {
         val engine = GameEngine(initialStage = 11, initialUnlockedStage = 11)
         val sawStartX = engine.stage11Saws[0].x
         repeat(25) { engine.update(dt, InputSnapshot()) }
@@ -485,14 +622,14 @@ class GameEngineTest {
 
         val initCeilY = engine.stage11CeilingSaw.y
         engine.player.x = World2StagesData.Stage11.CEILING_SAW_TRIGGER_X + 10f
-        engine.player.y = 480f
+        engine.player.y = 560f
         repeat(20) { engine.update(dt, InputSnapshot()) }
         assertTrue("Ceiling saw should trigger and drop", engine.stage11CeilingSaw.triggered)
         assertTrue(engine.stage11CeilingSaw.y > initCeilY + 40f)
     }
 
     @Test
-    fun `stage 12 portals warp player across pits with double jump ready`() {
+    fun `stage 12 portals and wrap shaft connect chambers`() {
         val engine = GameEngine(initialStage = 12, initialUnlockedStage = 12)
         val pair0 = World2StagesData.Stage12.portalPairs[0]
         engine.player.x = pair0.entryRect.left + 5f
@@ -501,10 +638,17 @@ class GameEngineTest {
 
         assertTrue("Player should warp near exit portal", engine.player.x >= pair0.exitRect.left - 10f)
         assertEquals(2, engine.player.jumpsRemaining)
+
+        // Screen-wrap shaft wraps player from bottom pit to top
+        engine.player.x = 560f
+        engine.player.y = Stage1Data.WORLD_HEIGHT + 10f
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.PLAYING, engine.phase)
+        assertTrue(engine.player.y < 20f)
     }
 
     @Test
-    fun `stage 13 springs bounce player high into air`() {
+    fun `stage 13 springs bounce player high and extending spikes grow 2_5x`() {
         val engine = GameEngine(initialStage = 13, initialUnlockedStage = 13)
         val s0 = World2StagesData.Stage13.springs[0]
         engine.player.x = s0.rect.left + 10f
@@ -513,6 +657,41 @@ class GameEngineTest {
         engine.update(dt, InputSnapshot())
 
         assertTrue("Spring pad should launch player upward", engine.player.vy < -500f)
+
+        val ext = engine.extendingSpikes.first()
+        engine.player.x = ext.spec.triggerZone.left + 8f
+        engine.player.y = ext.spec.baseY - engine.player.height
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+        assertTrue(ext.triggered)
+        assertEquals(2.5f, ext.currentScale, 0.05f)
+    }
+
+    @Test
+    fun `stage 14 save preserves unlocked color gate across respawn`() {
+        val engine = GameEngine(initialStage = 14, initialUnlockedStage = 14)
+        val realSwitch = engine.colorSwitches.first { !it.spec.isBait }
+
+        // Unlock Magenta gate via Green switch on upper balcony
+        engine.player.x = realSwitch.spec.rect.left + 8f
+        engine.player.y = realSwitch.spec.rect.bottom - engine.player.height
+        engine.update(dt, InputSnapshot())
+        assertTrue(engine.colorGates.first().unlocked)
+
+        // Activate Save Box in lower catacombs
+        engine.player.x = World2StagesData.Stage14.SAVE_X - 50f
+        engine.player.y = World2StagesData.Stage14.SAVE_Y + 4f
+        engine.player.facingRight = true
+        engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
+        repeat(12) { engine.update(dt, InputSnapshot()) }
+        assertTrue(engine.saveBox.isSaved)
+
+        // Die and respawn -> gate must stay unlocked so player is never soft-locked!
+        engine.player.y = Stage1Data.WORLD_HEIGHT + 30f
+        engine.update(dt, InputSnapshot())
+        assertEquals(GamePhase.GAME_OVER, engine.phase)
+        engine.resetStage()
+        assertEquals(GamePhase.PLAYING, engine.phase)
+        assertTrue("Unlocked gate must remain unlocked on checkpoint respawn", engine.colorGates.first().unlocked)
     }
 
     @Test
@@ -520,7 +699,7 @@ class GameEngineTest {
         val engine = GameEngine(initialStage = 15, initialUnlockedStage = 15)
         val gz = World2StagesData.Stage15.glitchZone
         engine.player.x = gz.left + 60f
-        engine.player.y = 460f
+        engine.player.y = 220f
         engine.player.isGrounded = true
         val startX = engine.player.x
 
@@ -570,16 +749,16 @@ class GameEngineTest {
     }
 
     @Test
-    fun `stage 18 shooting save box shifts second half floors upward by 80px`() {
+    fun `stage 18 shooting save box shifts return floors upward by 80px and moves shifting wall`() {
         val engine = GameEngine(initialStage = 18, initialUnlockedStage = 18)
         val baseShiftTop = World2StagesData.Stage18.shiftableSolids[0].top
         engine.player.x = World2StagesData.Stage18.SAVE_X - 55f
-        engine.player.y = 456f
+        engine.player.y = 200f
         engine.player.facingRight = true
         engine.player.isGrounded = true
 
         engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
-        repeat(15) { engine.update(dt, InputSnapshot()) }
+        repeat(20) { engine.update(dt, InputSnapshot()) }
 
         assertTrue("Save box should activate", engine.saveBox.isSaved)
         assertTrue("Floor shift should trigger when SAVE is shot", engine.stage18FloorShifted)
@@ -589,19 +768,21 @@ class GameEngineTest {
             "Shifted floors should be 80px higher",
             shiftedSolids.any { kotlin.math.abs(it.top - (baseShiftTop - 80f)) < 1f }
         )
+        assertTrue("Shifting wall should activate on save", engine.shiftingWalls.first().active)
     }
 
     @Test
-    fun `stage 20 cyber core boss uses lasers homing orbs gravity rage and victory clears world 2`() {
+    fun `stage 20 cyber core arena has upper dodge platforms and victory clears world 2`() {
         val engine = GameEngine(initialStage = 20, initialUnlockedStage = 20)
         assertEquals(World2StagesData.Stage20.CORE_MAX_HP, engine.cyberBoss.hp)
+        assertTrue("Stage 20 should have multi-tiered dodge platforms", engine.currentSolidPlatforms().size >= 6)
 
         // Wait for rotating lasers & homing electric orb
         var sawLaser = false
         var sawOrb = false
         repeat(220) {
             engine.player.x = 120f
-            engine.player.y = 496f
+            engine.player.y = 540f
             engine.update(dt, InputSnapshot())
             if (engine.cyberBoss.beamsActive) sawLaser = true
             if (engine.electricOrbs.isNotEmpty()) {
@@ -615,9 +796,9 @@ class GameEngineTest {
         // Shoot down an electric orb
         engine.electricOrbs.clear()
         engine.cyberBoss.attackTimer = 5f
-        engine.electricOrbs.add(com.melvin.minigetroll.game.ElectricOrbProjectile(x = 240f, y = 514f, vx = 0f, vy = 0f))
+        engine.electricOrbs.add(com.melvin.minigetroll.game.ElectricOrbProjectile(x = 240f, y = 558f, vx = 0f, vy = 0f))
         engine.player.x = 150f
-        engine.player.y = 496f
+        engine.player.y = 540f
         engine.player.facingRight = true
         engine.update(dt, InputSnapshot(shootHeld = true, shootJustPressed = true))
         repeat(12) { engine.update(dt, InputSnapshot()) }

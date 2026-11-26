@@ -43,6 +43,13 @@ class GameRenderer(private val density: Float) {
     }
     private val grassTopPaint = Paint().apply { color = Color.parseColor("#2EE66B") }
     private val grassEdgePaint = Paint().apply { color = Color.parseColor("#189A45") }
+    private val archFillPaint = Paint().apply { color = Color.parseColor("#1E2432") }
+    private val archTrimPaint = Paint().apply {
+        color = Color.parseColor("#475569")
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f
+    }
+    private val archRivetPaint = Paint().apply { color = Color.parseColor("#334155") }
 
     private val fakeBridgePaint = Paint().apply { color = Color.parseColor("#204E37") }
     private val fakeBridgeDetailPaint = Paint().apply {
@@ -260,6 +267,7 @@ class GameRenderer(private val density: Float) {
         canvas.scale(scale, scale)
 
         drawThemedBackground(canvas, engine.currentTheme, engine.worldTime)
+        ChamberRenderer.renderPrePlatformElements(canvas, engine)
 
         when (engine.currentStage) {
             1 -> renderStage1World(canvas, engine)
@@ -269,6 +277,7 @@ class GameRenderer(private val density: Float) {
             else -> world2Renderer.renderStage(canvas, engine)
         }
 
+        ChamberRenderer.renderPostPlatformElements(canvas, engine, this)
         drawBloodStains(canvas, engine.bloodStains)
         drawBullets(canvas, engine.bullets)
 
@@ -552,15 +561,35 @@ class GameRenderer(private val density: Float) {
 
     internal fun drawSolidPlatforms(canvas: Canvas, platforms: List<Stage1Data.PlatformRect>) {
         for (plat in platforms) {
-            canvas.drawRect(plat.left, plat.top, plat.right, plat.bottom, stoneFillPaint)
-            var bx = plat.left
-            while (bx < plat.right - 8f) {
-                val nextX = min(bx + 44f, plat.right)
-                canvas.drawRect(bx, plat.top + 14f, nextX, plat.bottom, stoneBrickPaint)
-                bx += 44f
+            if (plat.kind == Stage1Data.PlatformKind.WALL || plat.kind == Stage1Data.PlatformKind.CEILING) {
+                canvas.drawRect(plat.left, plat.top, plat.right, plat.bottom, archFillPaint)
+                var by = plat.top
+                while (by < plat.bottom - 6f) {
+                    val nextY = min(by + 36f, plat.bottom)
+                    var bx = plat.left
+                    while (bx < plat.right - 6f) {
+                        val nextX = min(bx + 42f, plat.right)
+                        canvas.drawRect(bx, by, nextX, nextY, stoneBrickPaint)
+                        bx += 42f
+                    }
+                    by += 36f
+                }
+                canvas.drawRect(plat.left + 1f, plat.top + 1f, plat.right - 1f, plat.bottom - 1f, archTrimPaint)
+                if (plat.width >= 20f && plat.height >= 20f) {
+                    canvas.drawCircle(plat.left + 8f, plat.top + 8f, 2.5f, archRivetPaint)
+                    canvas.drawCircle(plat.right - 8f, plat.top + 8f, 2.5f, archRivetPaint)
+                }
+            } else {
+                canvas.drawRect(plat.left, plat.top, plat.right, plat.bottom, stoneFillPaint)
+                var bx = plat.left
+                while (bx < plat.right - 8f) {
+                    val nextX = min(bx + 44f, plat.right)
+                    canvas.drawRect(bx, plat.top + 14f, nextX, plat.bottom, stoneBrickPaint)
+                    bx += 44f
+                }
+                canvas.drawRect(plat.left, plat.top, plat.right, plat.top + 10f, grassTopPaint)
+                canvas.drawRect(plat.left, plat.top + 10f, plat.right, plat.top + 15f, grassEdgePaint)
             }
-            canvas.drawRect(plat.left, plat.top, plat.right, plat.top + 10f, grassTopPaint)
-            canvas.drawRect(plat.left, plat.top + 10f, plat.right, plat.top + 15f, grassEdgePaint)
         }
     }
 

@@ -169,6 +169,27 @@ internal class World2StagesRenderer(private val r: GameRenderer) {
                 canvas.drawPath(tempPath, faintSpikeOutlinePaint)
             }
         }
+        for (gate in engine.colorGates) {
+            if (!gate.unlocked) {
+                val gr = gate.spec.rect
+                faintDoorBeaconPaint.color = Color.argb(140, Color.red(gate.spec.color.fillHex), Color.green(gate.spec.color.fillHex), Color.blue(gate.spec.color.fillHex))
+                canvas.drawRect(gr.left, gr.top, gr.right, gr.bottom, faintSpikeOutlinePaint)
+                canvas.drawText("LOCK", (gr.left + gr.right) * 0.5f, (gr.top + gr.bottom) * 0.5f, faintDoorBeaconPaint)
+            }
+        }
+        for (sw in engine.colorSwitches) {
+            if (!sw.triggeredAsBait) {
+                val sr = sw.spec.rect
+                faintDoorBeaconPaint.color = Color.argb(135, Color.red(sw.spec.color.fillHex), Color.green(sw.spec.color.fillHex), Color.blue(sw.spec.color.fillHex))
+                canvas.drawRect(sr.left, sr.top, sr.right, sr.bottom, faintDoorBeaconPaint)
+                canvas.drawText(sw.spec.color.label, (sr.left + sr.right) * 0.5f, sr.top - 4f, faintDoorBeaconPaint)
+            }
+        }
+        for (m9 in engine.fakeM9Saves) {
+            faintDoorBeaconPaint.color = Color.argb(120, 250, 204, 21)
+            canvas.drawText("M9", (m9.left + m9.right) * 0.5f, m9.top + 26f, faintDoorBeaconPaint)
+        }
+        faintDoorBeaconPaint.color = Color.argb(120, 46, 230, 107)
         val d = World2StagesData.Stage14.exitDoor
         canvas.drawText("EXIT", (d.left + d.right) * 0.5f, d.top - 11f, faintDoorBeaconPaint)
     }
@@ -321,7 +342,10 @@ internal class World2StagesRenderer(private val r: GameRenderer) {
         val baseDoor = s18.baseExitDoor
         val dy = engine.stage18ShiftOffset
         r.drawExitDoor(canvas, baseDoor.left, baseDoor.top + dy, baseDoor.right, baseDoor.bottom + dy, engine.worldTime)
-        r.drawSolidPlatforms(canvas, engine.currentSolidPlatforms())
+        val stage18BaseSolids = s18.fixedSolids + s18.shiftableSolids.map {
+            Stage1Data.PlatformRect(it.left, it.top + dy, it.right, it.bottom + dy)
+        }
+        r.drawSolidPlatforms(canvas, stage18BaseSolids)
         for (strip in s18.pitSpikes) {
             r.drawSpikeRow(canvas, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight)
         }

@@ -156,7 +156,10 @@ internal object World1StageLogic {
 
     private fun updateStage5(engine: GameEngine, dt: Float) {
         val s5 = World1StagesData.Stage5
-        if (!engine.stage5CeilingSpikeTriggered && engine.player.right >= s5.CEILING_SPIKES_TRIGGER_X) {
+        if (!engine.stage5CeilingSpikeTriggered &&
+            engine.player.bottom > 480f &&
+            engine.player.left <= s5.CEILING_SPIKES_TRIGGER_X
+        ) {
             engine.stage5CeilingSpikeTriggered = true
             engine.playTrapSound()
         }
@@ -226,7 +229,10 @@ internal object World1StageLogic {
         }
 
         val s9 = World1StagesData.Stage9
-        if (!engine.stage9WallActive && engine.player.right >= s9.WALL_TRIGGER_X) {
+        if (!engine.stage9WallActive &&
+            engine.player.bottom > 450f &&
+            engine.player.right >= s9.WALL_TRIGGER_X
+        ) {
             engine.stage9WallActive = true
             engine.stage9WallX = s9.WALL_START_X
             engine.playTrapSound()
@@ -390,10 +396,12 @@ internal object World1StageLogic {
         val pTop = p.top + 3f
         val pBottom = p.bottom - 2f
 
-        if (p.top > Stage1Data.WORLD_HEIGHT + 16f) {
+        if (!ChamberLogic.checkVerticalScreenWrap(engine) && p.top > Stage1Data.WORLD_HEIGHT + 16f) {
             engine.triggerDeath()
             return
         }
+
+        if (ChamberLogic.checkChamberHazards(engine)) return
 
         when (engine.currentStage) {
             4 -> {

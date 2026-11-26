@@ -1,10 +1,11 @@
 package com.melvin.minigetroll.game
 
+import com.melvin.minigetroll.game.Stage1Data.PlatformKind
 import com.melvin.minigetroll.game.Stage1Data.PlatformRect
 import com.melvin.minigetroll.game.Stage1Data.SpikeStrip
 
 /**
- * Geometry and trap layouts for World 2 Stages 11 through 20 (1280x720 virtual space).
+ * Multi-tiered puzzle chamber layouts for World 2 Stages 11 through 20 (1280x720 virtual space).
  * World 2 features mechanical, cyber, and physics traps (no water gallons).
  */
 object World2StagesData {
@@ -50,272 +51,312 @@ object World2StagesData {
         val mineRadius: Float
     )
 
-    // ==================== STAGE 11: Spinning Sawblades ====================
+    // ==================== STAGE 11: Sawblade Foundry ====================
     object Stage11 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 340f, 650f),
-            PlatformRect(390f, 496f, 820f, 650f),
-            PlatformRect(870f, 520f, 1256f, 650f)
+            PlatformRect(24f, 600f, 340f, 680f), // Bottom-left start
+            PlatformRect(380f, 470f, 640f, 504f), // Mid-center Save balcony
+            PlatformRect(690f, 330f, 1030f, 366f), // Upper-right climb balcony
+            PlatformRect(80f, 210f, 600f, 246f), // Top-left switch balcony
+            PlatformRect(690f, 600f, 1256f, 680f) // Lower-right gated EXIT floor
         )
         val saws = listOf(
-            SawSpec(180f, 520f, 150f, 315f, 520f, 520f, speedX = 165f, speedY = 0f, radius = 26f),
-            SawSpec(460f, 496f, 420f, 790f, 496f, 496f, speedX = 225f, speedY = 0f, radius = 28f)
+            SawSpec(180f, 600f, 155f, 315f, 600f, 600f, speedX = 165f, speedY = 0f, radius = 24f),
+            SawSpec(300f, 210f, 270f, 570f, 210f, 210f, speedX = 215f, speedY = 0f, radius = 26f),
+            SawSpec(740f, 600f, 710f, 960f, 600f, 600f, speedX = 210f, speedY = 0f, radius = 26f)
         )
-        const val CEILING_SAW_X = 1085f
-        const val CEILING_SAW_REST_Y = 120f
-        const val CEILING_SAW_TARGET_Y = 496f
-        const val CEILING_SAW_RADIUS = 32f
-        const val CEILING_SAW_TRIGGER_X = 1035f
+        const val CEILING_SAW_X = 1120f
+        const val CEILING_SAW_REST_Y = 140f
+        const val CEILING_SAW_TARGET_Y = 572f
+        const val CEILING_SAW_RADIUS = 30f
+        const val CEILING_SAW_TRIGGER_X = 1070f
 
-        const val SAVE_X = 588f
-        const val SAVE_Y = 442f
-        const val SAVE_RESPAWN_X = 544f
-        const val SAVE_RESPAWN_Y = 456f
-        val exitDoor = PlatformRect(1176f, 420f, 1240f, 520f)
+        const val SAVE_X = 500f
+        const val SAVE_Y = 416f
+        const val SAVE_RESPAWN_X = 450f
+        const val SAVE_RESPAWN_Y = 430f
+        val exitDoor = PlatformRect(1176f, 500f, 1240f, 600f)
     }
 
-    // ==================== STAGE 12: Teleportation Portals ====================
+    // ==================== STAGE 12: Portal Labyrinth ====================
     object Stage12 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 255f, 650f),
-            PlatformRect(380f, 456f, 690f, 650f), // Middle Save island
-            PlatformRect(850f, 540f, 1100f, 650f), // Spike bed floor under troll portal exit
-            PlatformRect(1100f, 510f, 1256f, 650f) // Safe EXIT ledge
+            // Chamber 1: Bottom-left start
+            PlatformRect(24f, 600f, 340f, 680f),
+            // Chamber 2: Top-right walled Save room
+            PlatformRect(760f, 240f, 1256f, 276f),
+            PlatformRect(760f, 72f, 796f, 276f, PlatformKind.WALL),
+            // Wall blocking direct jump from Portal 2 exit to Portal 3 alcove (must wrap from top!)
+            PlatformRect(395f, 390f, 430f, 570f, PlatformKind.WALL),
+            // Troll Spike ledge inside left half of wrap shaft
+            PlatformRect(430f, 535f, 540f, 570f),
+            // Chamber 3: Hidden Mid-left alcove reachable via wrap shaft
+            PlatformRect(140f, 390f, 395f, 426f),
+            // Chamber 4: Bottom-right walled EXIT sanctuary
+            PlatformRect(760f, 600f, 1256f, 680f),
+            PlatformRect(760f, 440f, 796f, 680f, PlatformKind.WALL),
+            PlatformRect(760f, 440f, 1256f, 474f, PlatformKind.CEILING)
         )
         val portalPairs = listOf(
             PortalPairSpec(
-                entryRect = PlatformRect(188f, 424f, 232f, 520f),
-                exitRect = PlatformRect(422f, 360f, 466f, 456f)
+                entryRect = PlatformRect(250f, 504f, 294f, 600f),
+                exitRect = PlatformRect(820f, 144f, 864f, 240f)
             ),
             PortalPairSpec(
-                entryRect = PlatformRect(630f, 360f, 674f, 456f),
-                exitRect = PlatformRect(950f, 310f, 994f, 406f),
+                entryRect = PlatformRect(1160f, 144f, 1204f, 240f),
+                exitRect = PlatformRect(555f, 410f, 599f, 506f),
                 isTrollDrop = true
+            ),
+            PortalPairSpec(
+                entryRect = PlatformRect(170f, 294f, 214f, 390f),
+                exitRect = PlatformRect(830f, 504f, 874f, 600f)
             )
         )
-        val trollSpikes = SpikeStrip(left = 875f, baseY = 540f, count = 7, spikeWidth = 30f, spikeHeight = 38f)
-        const val SAVE_X = 532f
-        const val SAVE_Y = 402f
-        const val SAVE_RESPAWN_X = 486f
-        const val SAVE_RESPAWN_Y = 416f
-        val exitDoor = PlatformRect(1176f, 410f, 1240f, 510f)
+        val trollSpikes = SpikeStrip(left = 434f, baseY = 535f, count = 4, spikeWidth = 26f, spikeHeight = 36f)
+        const val SAVE_X = 950f
+        const val SAVE_Y = 186f
+        const val SAVE_RESPAWN_X = 900f
+        const val SAVE_RESPAWN_Y = 200f
+        val exitDoor = PlatformRect(1165f, 500f, 1229f, 600f)
     }
 
-    // ==================== STAGE 13: Spring Bounce Pads ====================
+    // ==================== STAGE 13: Spring Vault ====================
     object Stage13 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 220f, 650f),
-            PlatformRect(310f, 430f, 495f, 650f),
-            PlatformRect(580f, 490f, 760f, 650f),
-            PlatformRect(560f, 60f, 770f, 102f), // Ceiling above 3rd spring
-            PlatformRect(790f, 326f, 945f, 360f), // Side Save ledge
-            PlatformRect(1055f, 490f, 1256f, 650f)
+            PlatformRect(24f, 600f, 240f, 680f), // Bottom-left launch
+            PlatformRect(280f, 410f, 520f, 446f), // Mid-left spring deck
+            PlatformRect(570f, 370f, 725f, 404f), // Bait "HERE" extending-spike ledge
+            PlatformRect(540f, 72f, 740f, 108f, PlatformKind.CEILING), // Ceiling above spring 2
+            PlatformRect(880f, 250f, 1256f, 286f), // Upper-right Save balcony
+            PlatformRect(630f, 600f, 810f, 680f), // Lower-center pit spring pad
+            PlatformRect(24f, 190f, 230f, 224f) // Top-left EXIT balcony
         )
         val springs = listOf(
-            SpringSpec(PlatformRect(156f, 502f, 206f, 520f), launchVy = -760f),
-            SpringSpec(PlatformRect(430f, 412f, 480f, 430f), launchVy = -760f),
-            SpringSpec(PlatformRect(632f, 472f, 682f, 490f), launchVy = -960f)
+            SpringSpec(PlatformRect(165f, 582f, 215f, 600f), launchVy = -760f),
+            SpringSpec(PlatformRect(445f, 392f, 495f, 410f), launchVy = -760f),
+            SpringSpec(PlatformRect(695f, 582f, 745f, 600f), launchVy = -960f)
         )
-        val ceilingSpikes = SpikeStrip(left = 576f, baseY = 102f, count = 6, spikeWidth = 30f, spikeHeight = 38f)
-        val pitSpikes = SpikeStrip(left = 775f, baseY = 716f, count = 8, spikeWidth = 32f, spikeHeight = 36f)
-        const val SAVE_X = 852f
-        const val SAVE_Y = 272f
-        const val SAVE_RESPAWN_X = 804f
-        const val SAVE_RESPAWN_Y = 286f
-        val exitDoor = PlatformRect(1176f, 390f, 1240f, 490f)
+        val ceilingSpikes = SpikeStrip(left = 555f, baseY = 108f, count = 5, spikeWidth = 32f, spikeHeight = 38f)
+        val pitSpikes = SpikeStrip(left = 250f, baseY = 716f, count = 11, spikeWidth = 34f, spikeHeight = 36f)
+        const val SAVE_X = 1040f
+        const val SAVE_Y = 196f
+        const val SAVE_RESPAWN_X = 980f
+        const val SAVE_RESPAWN_Y = 210f
+        val exitDoor = PlatformRect(60f, 90f, 124f, 190f)
     }
 
-    // ==================== STAGE 14: Darkness / Spotlight Zone ====================
+    // ==================== STAGE 14: Darkness Catacombs ====================
     object Stage14 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 176f
         val solids = listOf(
-            PlatformRect(24f, 520f, 240f, 650f),
-            PlatformRect(290f, 486f, 480f, 650f),
-            PlatformRect(530f, 460f, 720f, 650f),
-            PlatformRect(770f, 496f, 990f, 650f),
-            PlatformRect(1040f, 470f, 1256f, 650f)
+            // Upper Story
+            PlatformRect(24f, 220f, 250f, 256f),
+            PlatformRect(295f, 220f, 590f, 256f),
+            PlatformRect(640f, 220f, 1080f, 256f),
+            // Mid divider ceiling over basement
+            PlatformRect(24f, 410f, 1080f, 444f, PlatformKind.WALL),
+            // Lower Basement (full return corridor to bottom-left EXIT)
+            PlatformRect(24f, 600f, 1256f, 680f)
         )
         val spikes = listOf(
-            SpikeStrip(left = 365f, baseY = 486f, count = 2, spikeWidth = 26f, spikeHeight = 36f),
-            SpikeStrip(left = 850f, baseY = 496f, count = 2, spikeWidth = 28f, spikeHeight = 38f)
+            SpikeStrip(left = 415f, baseY = 220f, count = 2, spikeWidth = 26f, spikeHeight = 36f),
+            SpikeStrip(left = 680f, baseY = 600f, count = 2, spikeWidth = 28f, spikeHeight = 38f),
+            SpikeStrip(left = 440f, baseY = 600f, count = 2, spikeWidth = 26f, spikeHeight = 36f)
         )
-        const val SAVE_X = 608f
-        const val SAVE_Y = 406f
-        const val SAVE_RESPAWN_X = 562f
-        const val SAVE_RESPAWN_Y = 420f
-        val exitDoor = PlatformRect(1176f, 370f, 1240f, 470f)
+        const val SAVE_X = 940f
+        const val SAVE_Y = 546f
+        const val SAVE_RESPAWN_X = 995f
+        const val SAVE_RESPAWN_Y = 560f
+        val exitDoor = PlatformRect(70f, 500f, 134f, 600f)
     }
 
-    // ==================== STAGE 15: Reversed Controls Troll Zone ====================
+    // ==================== STAGE 15: Glitch U-Turn ====================
     object Stage15 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 340f, 650f),
-            PlatformRect(390f, 496f, 580f, 650f), // Save island before Glitch Zone
-            PlatformRect(615f, 500f, 825f, 650f), // Glitch Island 1
-            PlatformRect(875f, 476f, 1060f, 650f), // Glitch Island 2
-            PlatformRect(1105f, 496f, 1256f, 650f) // Safe EXIT island
+            PlatformRect(24f, 600f, 250f, 680f), // Start lower-left
+            PlatformRect(270f, 470f, 430f, 504f), // Climb step
+            PlatformRect(24f, 330f, 390f, 366f), // Upper-left safe Save balcony
+            // Upper Glitch Catwalks
+            PlatformRect(440f, 260f, 740f, 296f),
+            PlatformRect(790f, 260f, 1180f, 296f),
+            // Lower Glitch Return Floor + EXIT Sanctuary
+            PlatformRect(950f, 600f, 1256f, 680f),
+            PlatformRect(340f, 600f, 740f, 680f)
         )
-        val glitchZone = PlatformRect(605f, 110f, 1070f, 560f)
+        val glitchZone = PlatformRect(420f, 72f, 1240f, 680f)
         val spikes = listOf(
-            SpikeStrip(left = 175f, baseY = 520f, count = 2, spikeWidth = 26f, spikeHeight = 36f),
-            SpikeStrip(left = 708f, baseY = 500f, count = 2, spikeWidth = 26f, spikeHeight = 36f),
-            SpikeStrip(left = 955f, baseY = 476f, count = 2, spikeWidth = 26f, spikeHeight = 36f)
+            SpikeStrip(left = 570f, baseY = 260f, count = 2, spikeWidth = 26f, spikeHeight = 36f),
+            SpikeStrip(left = 835f, baseY = 600f, count = 2, spikeWidth = 26f, spikeHeight = 36f)
         )
-        const val SAVE_X = 492f
-        const val SAVE_Y = 442f
-        const val SAVE_RESPAWN_X = 442f
-        const val SAVE_RESPAWN_Y = 456f
-        val exitDoor = PlatformRect(1176f, 396f, 1240f, 496f)
+        const val SAVE_X = 180f
+        const val SAVE_Y = 276f
+        const val SAVE_RESPAWN_X = 125f
+        const val SAVE_RESPAWN_Y = 290f
+        val exitDoor = PlatformRect(420f, 500f, 484f, 600f)
     }
 
-    // ==================== STAGE 16: Crushing Piston Walls ====================
+    // ==================== STAGE 16: Piston Crusher Shaft ====================
     object Stage16 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 230f, 650f),
-            PlatformRect(255f, 500f, 520f, 650f),
-            PlatformRect(805f, 496f, 945f, 650f), // Save island
-            PlatformRect(965f, 500f, 1256f, 650f)
+            PlatformRect(24f, 600f, 210f, 680f), // Bottom-left start
+            PlatformRect(235f, 600f, 540f, 680f), // Lower piston floor
+            PlatformRect(820f, 580f, 1040f, 680f), // Bottom-right Save balcony
+            PlatformRect(1080f, 450f, 1256f, 484f), // Right climb step
+            PlatformRect(760f, 310f, 1140f, 346f), // Upper-right balcony
+            PlatformRect(440f, 310f, 720f, 346f), // Upper piston deck
+            PlatformRect(245f, 220f, 430f, 256f) // Upper-left EXIT sanctuary (via wrap shaft)
         )
-        val tiltingFloor = PlatformRect(560f, 496f, 775f, 532f)
+        val tiltingFloor = PlatformRect(570f, 595f, 780f, 630f)
         const val TILT_COLLAPSE_DELAY = 0.60f
         const val TILT_RESPAWN_DELAY = 2.2f
 
         val pistons = listOf(
             PistonPairSpec(
-                top = 370f, bottom = 500f,
-                leftStartX = 270f, leftEndX = 370f,
-                rightStartX = 495f, rightEndX = 395f,
+                top = 470f, bottom = 600f,
+                leftStartX = 250f, leftEndX = 360f,
+                rightStartX = 515f, rightEndX = 405f,
                 armHeight = 130f, phaseOffset = 0.0f
             ),
             PistonPairSpec(
-                top = 370f, bottom = 500f,
-                leftStartX = 975f, leftEndX = 1060f,
-                rightStartX = 1165f, rightEndX = 1080f,
+                top = 180f, bottom = 310f,
+                leftStartX = 460f, leftEndX = 560f,
+                rightStartX = 700f, rightEndX = 600f,
                 armHeight = 130f, phaseOffset = 1.1f
             )
         )
-        const val SAVE_X = 854f
-        const val SAVE_Y = 442f
-        const val SAVE_RESPAWN_X = 816f
-        const val SAVE_RESPAWN_Y = 456f
-        val exitDoor = PlatformRect(1180f, 400f, 1244f, 500f)
+        const val SAVE_X = 910f
+        const val SAVE_Y = 526f
+        const val SAVE_RESPAWN_X = 860f
+        const val SAVE_RESPAWN_Y = 540f
+        val exitDoor = PlatformRect(305f, 120f, 369f, 220f)
     }
 
-    // ==================== STAGE 17: Zero-Gravity Space Drift ====================
+    // ==================== STAGE 17: Zero-G Reactor ====================
     object Stage17 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 220f, 650f),
-            PlatformRect(590f, 470f, 730f, 512f), // Asteroid Save island
-            PlatformRect(1110f, 490f, 1256f, 650f)
+            PlatformRect(24f, 600f, 190f, 680f), // Bottom-left start
+            PlatformRect(260f, 460f, 375f, 494f), // Mid-left M9 decoy ledge
+            PlatformRect(540f, 410f, 680f, 448f), // Center Asteroid Save island
+            PlatformRect(840f, 210f, 1160f, 246f), // Top-right switch balcony
+            PlatformRect(1060f, 590f, 1256f, 680f) // Bottom-right gated EXIT ledge
         )
-        val zeroGZone = PlatformRect(225f, 60f, 1105f, 620f)
+        val zeroGZone = PlatformRect(195f, 72f, 1140f, 640f)
         val mineHolders = listOf(
-            MineHolderSpec(PlatformRect(340f, 340f, 396f, 396f), mineOffsetX = 28f, mineOffsetY = -46f, mineRadius = 22f),
-            MineHolderSpec(PlatformRect(480f, 260f, 536f, 316f), mineOffsetX = 28f, mineOffsetY = 90f, mineRadius = 22f),
-            MineHolderSpec(PlatformRect(850f, 310f, 906f, 366f), mineOffsetX = 28f, mineOffsetY = -48f, mineRadius = 24f)
+            MineHolderSpec(PlatformRect(410f, 350f, 466f, 406f), mineOffsetX = 28f, mineOffsetY = -46f, mineRadius = 22f),
+            MineHolderSpec(PlatformRect(620f, 240f, 676f, 296f), mineOffsetX = 28f, mineOffsetY = 92f, mineRadius = 22f),
+            MineHolderSpec(PlatformRect(865f, 390f, 921f, 446f), mineOffsetX = 28f, mineOffsetY = -48f, mineRadius = 24f)
         )
-        // High ceiling electric mines encouraging players to shoot holders and drift lower
         val ceilingMines = listOf(
-            PlatformRect(330f, 90f, 378f, 138f),
-            PlatformRect(790f, 110f, 838f, 158f),
-            PlatformRect(980f, 140f, 1028f, 188f)
+            PlatformRect(340f, 100f, 388f, 148f),
+            PlatformRect(745f, 105f, 793f, 153f),
+            PlatformRect(960f, 490f, 1008f, 538f)
         )
-        const val SAVE_X = 640f
-        const val SAVE_Y = 416f
-        const val SAVE_RESPAWN_X = 602f
-        const val SAVE_RESPAWN_Y = 430f
-        val exitDoor = PlatformRect(1176f, 390f, 1240f, 490f)
+        const val SAVE_X = 590f
+        const val SAVE_Y = 356f
+        const val SAVE_RESPAWN_X = 552f
+        const val SAVE_RESPAWN_Y = 370f
+        val exitDoor = PlatformRect(1165f, 490f, 1229f, 590f)
     }
 
-    // ==================== STAGE 18: Fake HUD & Floor Shift ====================
+    // ==================== STAGE 18: Shifting Matrix ====================
     object Stage18 {
-        const val START_X = 52f
-        const val START_Y = 476f
+        const val START_X = 60f
+        const val START_Y = 556f
         val fixedSolids = listOf(
-            PlatformRect(24f, 520f, 360f, 650f),
-            PlatformRect(410f, 496f, 650f, 650f), // Save island
-            PlatformRect(710f, 270f, 1080f, 326f) // Low ceiling block (safe before shift, tight 90px gap after +80px shift!)
+            PlatformRect(24f, 600f, 300f, 680f), // Bottom-left start
+            PlatformRect(335f, 480f, 490f, 514f), // Mid step
+            PlatformRect(120f, 350f, 300f, 384f), // Upper-left step
+            PlatformRect(350f, 240f, 740f, 276f), // Upper-center Save catwalk
+            PlatformRect(790f, 240f, 1030f, 276f), // Upper-right "HERE" M9 + extending spike trap
+            PlatformRect(490f, 580f, 650f, 680f), // Lower-center return catch
+            PlatformRect(710f, 330f, 1070f, 390f, PlatformKind.CEILING) // Low ceiling above shiftable floor
         )
         val shiftableSolids = listOf(
-            PlatformRect(700f, 496f, 1085f, 650f),
-            PlatformRect(1125f, 496f, 1256f, 650f)
+            PlatformRect(700f, 580f, 1060f, 680f),
+            PlatformRect(1100f, 580f, 1256f, 680f)
         )
         const val SHIFT_AMOUNT_Y = -80f
         val pitSpikes = listOf(
-            SpikeStrip(left = 655f, baseY = 716f, count = 2, spikeWidth = 24f, spikeHeight = 38f),
-            SpikeStrip(left = 1085f, baseY = 716f, count = 2, spikeWidth = 22f, spikeHeight = 38f)
+            SpikeStrip(left = 655f, baseY = 716f, count = 2, spikeWidth = 22f, spikeHeight = 38f),
+            SpikeStrip(left = 1062f, baseY = 716f, count = 2, spikeWidth = 20f, spikeHeight = 38f)
         )
-        const val SAVE_X = 550f
-        const val SAVE_Y = 442f
-        const val SAVE_RESPAWN_X = 476f
-        const val SAVE_RESPAWN_Y = 456f
-        val baseExitDoor = PlatformRect(1176f, 396f, 1240f, 496f)
+        const val SAVE_X = 520f
+        const val SAVE_Y = 186f
+        const val SAVE_RESPAWN_X = 465f
+        const val SAVE_RESPAWN_Y = 200f
+        val baseExitDoor = PlatformRect(1165f, 480f, 1229f, 580f)
     }
 
-    // ==================== STAGE 19: Precision Saw & Portal Gauntlet ====================
+    // ==================== STAGE 19: Final Gauntlet ====================
     object Stage19 {
-        const val START_X = 50f
-        const val START_Y = 476f
+        const val START_X = 56f
+        const val START_Y = 556f
         val solids = listOf(
-            PlatformRect(24f, 520f, 195f, 650f),
-            PlatformRect(225f, 500f, 415f, 650f),
-            PlatformRect(640f, 480f, 835f, 650f), // Save island (2/3 through)
-            PlatformRect(1080f, 460f, 1256f, 650f) // Narrow EXIT landing
+            PlatformRect(24f, 600f, 210f, 680f), // Bottom-left start
+            PlatformRect(245f, 580f, 445f, 680f), // Saw + Spring launch pad
+            PlatformRect(690f, 230f, 1070f, 266f), // Upper-right Save + Switch gallery
+            PlatformRect(995f, 590f, 1070f, 680f), // Lower-right wrap catch
+            PlatformRect(520f, 590f, 740f, 680f) // Bottom-center gated EXIT sanctuary
         )
         val saws = listOf(
-            SawSpec(240f, 500f, 235f, 335f, 500f, 500f, speedX = 240f, speedY = 0f, radius = 24f),
-            SawSpec(940f, 320f, 940f, 940f, 250f, 495f, speedX = 0f, speedY = 235f, radius = 28f)
+            SawSpec(270f, 580f, 255f, 365f, 580f, 580f, speedX = 230f, speedY = 0f, radius = 24f),
+            SawSpec(1145f, 320f, 1145f, 1145f, 240f, 540f, speedX = 0f, speedY = 235f, radius = 28f)
         )
-        val spring = SpringSpec(PlatformRect(352f, 482f, 404f, 500f), launchVy = -840f)
+        val spring = SpringSpec(PlatformRect(380f, 562f, 430f, 580f), launchVy = -840f)
         val portal = PortalPairSpec(
-            entryRect = PlatformRect(475f, 230f, 520f, 324f),
-            exitRect = PlatformRect(675f, 270f, 720f, 364f)
+            entryRect = PlatformRect(475f, 250f, 520f, 344f),
+            exitRect = PlatformRect(705f, 134f, 750f, 230f)
         )
-        const val SAVE_X = 760f
-        const val SAVE_Y = 426f
-        const val SAVE_RESPAWN_X = 682f
-        const val SAVE_RESPAWN_Y = 440f
-        val exitDoor = PlatformRect(1178f, 360f, 1242f, 460f)
+        const val SAVE_X = 765f
+        const val SAVE_Y = 176f
+        const val SAVE_RESPAWN_X = 705f
+        const val SAVE_RESPAWN_Y = 190f
+        val exitDoor = PlatformRect(570f, 490f, 634f, 590f)
     }
 
-    // ==================== STAGE 20: World 2 Boss — Rogue AI Cyber Core ====================
+    // ==================== STAGE 20: World 2 Boss — Cyber Core Citadel ====================
     object Stage20 {
         const val START_X = 70f
-        const val START_Y = 496f
+        const val START_Y = 536f
         val solids = listOf(
-            PlatformRect(24f, 540f, 1256f, 650f), // Arena floor
-            PlatformRect(24f, 56f, 1256f, 98f) // Arena ceiling for final 30% HP gravity-flip phase
+            PlatformRect(24f, 580f, 1256f, 680f), // Arena floor
+            PlatformRect(24f, 64f, 1256f, 104f, PlatformKind.CEILING), // Arena ceiling for 30% HP gravity-flip phase
+            // Multi-tiered dodge platforms
+            PlatformRect(45f, 430f, 235f, 462f), // Left mid balcony
+            PlatformRect(45f, 290f, 210f, 322f), // Left upper perch
+            PlatformRect(330f, 290f, 620f, 322f), // Center upper catwalk
+            PlatformRect(410f, 450f, 650f, 482f) // Center lower catwalk
         )
-        const val CORE_X = 960f
-        const val CORE_Y = 250f
+        const val CORE_X = 950f
+        const val CORE_Y = 260f
         const val CORE_SIZE = 150f
         const val CORE_MAX_HP = 40
-        val victoryExitDoor = PlatformRect(1152f, 440f, 1216f, 540f)
+        val victoryExitDoor = PlatformRect(1145f, 480f, 1209f, 580f)
     }
 
     val stageNames = mapOf(
-        11 to "SPINNING SAWBLADES",
-        12 to "PORTAL WARP",
-        13 to "SPRING BOUNCE",
-        14 to "DARK SPOTLIGHT",
-        15 to "GLITCH CONTROLS",
-        16 to "CRUSHING PISTONS",
-        17 to "SPACE DRIFT",
-        18 to "FLOOR SHIFT TROLL",
-        19 to "CYBER GAUNTLET",
-        20 to "CYBER CORE BOSS"
+        11 to "SAWBLADE FOUNDRY",
+        12 to "PORTAL LABYRINTH",
+        13 to "SPRING VAULT",
+        14 to "DARK CATACOMBS",
+        15 to "GLITCH U-TURN",
+        16 to "CRUSHER SHAFT",
+        17 to "ZERO-G REACTOR",
+        18 to "SHIFTING MATRIX",
+        19 to "FINAL GAUNTLET",
+        20 to "CYBER CORE CITADEL"
     )
 }
