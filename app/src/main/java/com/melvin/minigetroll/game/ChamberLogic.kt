@@ -165,50 +165,6 @@ internal object ChamberLogic {
         }
     }
 
-    fun handleBulletHitsChamber(engine: GameEngine, b: Bullet): Boolean {
-        for (sw in engine.colorSwitches) {
-            val r = sw.spec.rect
-            if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                b.y + b.radius >= r.top && b.y - b.radius <= r.bottom
-            ) {
-                activateSwitch(engine, sw, fromPlayerTouch = false)
-                return true
-            }
-        }
-
-        for (m9 in engine.fakeM9Saves) {
-            if (b.x + b.radius >= m9.left && b.x - b.radius <= m9.right &&
-                b.y + b.radius >= m9.top && b.y - b.radius <= m9.bottom
-            ) {
-                if (!m9.triggered) {
-                    m9.triggered = true
-                    m9.flashTimer = 0.5f
-                    engine.playTrapSound()
-                }
-                engine.emitImpactSparks(b.x, b.y)
-                return true
-            }
-        }
-
-        for (gate in engine.colorGates) {
-            if (!gate.unlocked) {
-                val r = gate.spec.rect
-                if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                    b.y + b.radius >= r.top && b.y - b.radius <= r.bottom
-                ) {
-                    engine.emitImpactSparks(b.x, b.y)
-                    return true
-                }
-            }
-        }
-
-        if (BetrayalTrapLogic.handleBulletHits(engine, b)) {
-            return true
-        }
-
-        return false
-    }
-
     fun checkVerticalScreenWrap(engine: GameEngine): Boolean {
         val p = engine.player
         if (p.top <= Stage1Data.WORLD_HEIGHT + 4f) return false
@@ -235,7 +191,7 @@ internal object ChamberLogic {
         val pBottom = p.bottom - 2f
 
         for (s in engine.chamberConfig.staticSpikes) {
-            if (hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, s.left, s.baseY, s.count, s.spikeWidth, s.spikeHeight, s.dir)) {
+            if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, s.left, s.baseY, s.count, s.spikeWidth, s.spikeHeight, s.dir)) {
                 engine.triggerDeath()
                 return true
             }
@@ -244,7 +200,7 @@ internal object ChamberLogic {
         for (ext in engine.extendingSpikes) {
             val sp = ext.spec
             val h = sp.baseHeight * ext.currentScale
-            if (hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, sp.left, sp.baseY, sp.count, sp.spikeWidth, h, sp.dir)) {
+            if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, sp.left, sp.baseY, sp.count, sp.spikeWidth, h, sp.dir)) {
                 engine.triggerDeath()
                 return true
             }
@@ -281,17 +237,7 @@ internal object ChamberLogic {
         return false
     }
 
-    private fun hitsDirectionalSpikes(
-        pL: Float, pT: Float, pR: Float, pB: Float,
-        left: Float, baseY: Float, count: Int, spikeWidth: Float, spikeHeight: Float, dir: SpikeDir
-    ): Boolean {
-        return when (dir) {
-            SpikeDir.UP -> rectsOverlap(pL, pT, pR, pB, left + 5f, baseY - spikeHeight + 6f, left + count * spikeWidth - 5f, baseY)
-            SpikeDir.DOWN -> rectsOverlap(pL, pT, pR, pB, left + 5f, baseY, left + count * spikeWidth - 5f, baseY + spikeHeight - 6f)
-            SpikeDir.LEFT -> rectsOverlap(pL, pT, pR, pB, left - spikeHeight + 6f, baseY + 4f, left, baseY + count * spikeWidth - 4f)
-            SpikeDir.RIGHT -> rectsOverlap(pL, pT, pR, pB, left, baseY + 4f, left + spikeHeight - 6f, baseY + count * spikeWidth - 4f)
-        }
-    }
+
 
     private fun moveToward(current: Float, target: Float, maxDelta: Float): Float {
         return when {

@@ -7,203 +7,160 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Trap updates, Cyber Core boss AI, bullet collisions, and hazard/exit checks for World 2 (Stages 11-20).
+ * Trap updates, touch Save Box activations, no-shoot Cyber Core boss AI,
+ * and hazard/exit checks for Stages 11 through 20.
  */
 internal object World2StageLogic {
-
-    fun updateBulletsForWorld2(
-        engine: GameEngine,
-        b: Bullet,
-        solids: List<Stage1Data.PlatformRect>
-    ): Boolean {
-        // Real Save Box (Stages 11..19)
-        if (engine.currentStage in 11..19 &&
-            b.x + b.radius >= engine.saveBox.left && b.x - b.radius <= engine.saveBox.right &&
-            b.y + b.radius >= engine.saveBox.top && b.y - b.radius <= engine.saveBox.bottom
-        ) {
-            engine.activateSaveBox()
-            if (engine.currentStage == 18 && !engine.stage18FloorShifted) {
-                engine.triggerStage18FloorShift()
-            }
-            return true
-        }
-
-        // Stage 17 fragile mine-holder blocks can be destroyed by bullets
-        if (engine.currentStage == 17) {
-            for (h in engine.stage17Holders) {
-                if (!h.blockDestroyed) {
-                    val r = h.blockRect
-                    if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                        b.y + b.radius >= r.top && b.y - b.radius <= r.bottom
-                    ) {
-                        h.blockDestroyed = true
-                        h.mineDropping = true
-                        h.mineVy = 90f
-                        engine.emitImpactSparks((r.left + r.right) * 0.5f, (r.top + r.bottom) * 0.5f)
-                        engine.playTrapSound()
-                        return true
-                    }
-                }
-            }
-        }
-
-        // Stage 20: Homing electric orbs can be shot down, and Cyber Core Boss takes damage
-        if (engine.currentStage == 20) {
-            val orbIt = engine.electricOrbs.iterator()
-            while (orbIt.hasNext()) {
-                val orb = orbIt.next()
-                if (hypot(b.x - orb.x, b.y - orb.y) <= b.radius + orb.radius) {
-                    engine.emitImpactSparks(orb.x, orb.y)
-                    orbIt.remove()
-                    return true
-                }
-            }
-
-            if (!engine.cyberBoss.isDefeated) {
-                val boss = engine.cyberBoss
-                if (b.x + b.radius >= boss.left + 8f && b.x - b.radius <= boss.right - 8f &&
-                    b.y + b.radius >= boss.top + 8f && b.y - b.radius <= boss.bottom - 8f
-                ) {
-                    boss.hp = max(0, boss.hp - 1)
-                    boss.hitFlashTimer = 0.08f
-                    engine.emitImpactSparks(b.x, b.y)
-                    if (boss.hp <= 0) {
-                        engine.onCyberBossDefeated()
-                    }
-                    return true
-                }
-            }
-        }
-
-        // Solid platform collision
-        for (plat in solids) {
-            if (b.x + b.radius >= plat.left && b.x - b.radius <= plat.right &&
-                b.y + b.radius >= plat.top && b.y - b.radius <= plat.bottom
-            ) {
-                engine.emitImpactSparks(b.x, b.y)
-                return true
-            }
-        }
-
-        // Stage 16 tilting floor
-        if (engine.currentStage == 16 && !engine.stage16TiltingFloor.collapsed) {
-            val r = engine.stage16TiltingFloor.rect
-            if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                b.y + b.radius >= r.top + engine.stage16TiltingFloor.yOffset &&
-                b.y - b.radius <= r.bottom + engine.stage16TiltingFloor.yOffset
-            ) {
-                engine.emitImpactSparks(b.x, b.y)
-                return true
-            }
-        }
-
-        return false
-    }
 
     fun updateTraps(engine: GameEngine, dt: Float) {
         if (engine.portalCooldown > 0f) {
             engine.portalCooldown = max(0f, engine.portalCooldown - dt)
         }
 
+        // Touch-activated real Save Box across Stages 11..19 (no shoot button)
+        if (engine.currentStage in 11..19 && !engine.saveBox.isSaved) {
+            val p = engine.player
+            val sb = engine.saveBox
+            if (SpikeHitbox.rectsOverlap(p.left, p.top, p.right, p.bottom, sb.left, sb.top, sb.right, sb.bottom)) {
+                engine.activateSaveBox()
+                if (engine.currentStage == 19 && !engine.stage18FloorShifted) {
+                    engine.triggerStage18FloorShift()
+                }
+            }
+        }
+
         when (engine.currentStage) {
             11 -> updateStage11(engine, dt)
-            12 -> updatePortals(engine, World2StagesData.Stage12.portalPairs)
-            13 -> updateSprings(engine, World2StagesData.Stage13.springs)
-            16 -> updateStage16(engine, dt)
+            12 -> updateStage12(engine, dt)
+            13 -> updateStage13(engine, dt)
+            14 -> updateStage14(engine, dt)
             17 -> updateStage17(engine, dt)
             18 -> updateStage18(engine, dt)
-            19 -> {
-                updateSawList(engine.stage19Saws, dt)
-                updateSprings(engine, listOf(World2StagesData.Stage19.spring))
-                updatePortals(engine, listOf(World2StagesData.Stage19.portal))
-            }
+            19 -> updateStage19(engine, dt)
             20 -> updateStage20(engine, dt)
         }
     }
 
     private fun updateStage11(engine: GameEngine, dt: Float) {
-        updateSawList(engine.stage11Saws, dt)
-        val cs = engine.stage11CeilingSaw
-        cs.angle += 420f * dt
-        if (!cs.triggered &&
-            engine.player.bottom > 440f &&
-            engine.player.right >= World2StagesData.Stage11.CEILING_SAW_TRIGGER_X
+        val p = engine.player
+        val fs = engine.fakeSaveBox
+        if (!fs.triggered &&
+            SpikeHitbox.rectsOverlap(p.left, p.top, p.right, p.bottom, fs.left, fs.top, fs.right, fs.bottom)
         ) {
-            cs.triggered = true
-            cs.vy = 260f
+            fs.triggered = true
+            fs.flashTimer = 0.65f
+            engine.ambushGallon.active = true
+            engine.ambushGallon.x = Stage3Data.AMBUSH_GALLON_START_X
+            engine.ambushGallon.y = Stage3Data.AMBUSH_GALLON_Y
             engine.playTrapSound()
         }
-        if (cs.triggered && cs.y < World2StagesData.Stage11.CEILING_SAW_TARGET_Y) {
-            cs.vy = min(1550f, cs.vy + 2650f * dt)
-            cs.y = min(World2StagesData.Stage11.CEILING_SAW_TARGET_Y, cs.y + cs.vy * dt)
+        if (engine.ambushGallon.active) {
+            engine.ambushGallon.x += engine.ambushGallon.vx * dt
+            if (engine.ambushGallon.right < -40f) {
+                engine.ambushGallon.active = false
+            }
         }
     }
 
-    private fun updateSawList(saws: List<SawbladeState>, dt: Float) {
-        for (saw in saws) {
-            saw.angle += 420f * dt
-            saw.x += saw.vx * dt
-            saw.y += saw.vy * dt
-            if (saw.vx != 0f) {
-                if (saw.x <= saw.minX) {
-                    saw.x = saw.minX
-                    saw.vx = kotlin.math.abs(saw.vx)
-                } else if (saw.x >= saw.maxX) {
-                    saw.x = saw.maxX
-                    saw.vx = -kotlin.math.abs(saw.vx)
+    private fun updateStage12(engine: GameEngine, dt: Float) {
+        val p = engine.player
+        val ms = engine.movingSpikes
+        ms.x += ms.vx * dt
+        if (ms.x <= ms.minX) {
+            ms.x = ms.minX
+            ms.vx = Stage2Data.MOVING_SPIKES_SPEED
+        } else if (ms.x >= ms.maxX) {
+            ms.x = ms.maxX
+            ms.vx = -Stage2Data.MOVING_SPIKES_SPEED
+        }
+
+        val sb = engine.slammingBlock
+        when (sb.slamPhase) {
+            SlamPhase.IDLE -> {
+                if (p.right > Stage2Data.SLAM_BLOCK_TRIGGER_LEFT &&
+                    p.left < Stage2Data.SLAM_BLOCK_TRIGGER_RIGHT &&
+                    p.bottom in 270f..(Stage2Data.SLAM_BLOCK_FLOOR_Y + 8f)
+                ) {
+                    sb.slamPhase = SlamPhase.SLAMMING
+                    sb.vy = 360f
+                    engine.playTrapSound()
                 }
             }
-            if (saw.vy != 0f) {
-                if (saw.y <= saw.minY) {
-                    saw.y = saw.minY
-                    saw.vy = kotlin.math.abs(saw.vy)
-                } else if (saw.y >= saw.maxY) {
-                    saw.y = saw.maxY
-                    saw.vy = -kotlin.math.abs(saw.vy)
+            SlamPhase.SLAMMING -> {
+                sb.vy = min(1700f, sb.vy + 2800f * dt)
+                sb.y += sb.vy * dt
+                if (sb.y >= sb.maxY) {
+                    sb.y = sb.maxY
+                    sb.vy = 0f
+                    sb.slamPhase = SlamPhase.PAUSED
+                    sb.pauseTimer = 0.35f
+                    engine.triggerLightShake(0.12f)
+                    engine.emitImpactSparks(sb.left + sb.width * 0.5f, Stage2Data.SLAM_BLOCK_FLOOR_Y)
+                }
+            }
+            SlamPhase.PAUSED -> {
+                sb.pauseTimer -= dt
+                if (sb.pauseTimer <= 0f) {
+                    sb.slamPhase = SlamPhase.RISING
+                    sb.vy = -120f
+                }
+            }
+            SlamPhase.RISING -> {
+                sb.y += sb.vy * dt
+                if (sb.y <= sb.restY) {
+                    sb.y = sb.restY
+                    sb.vy = 0f
+                    sb.slamPhase = SlamPhase.IDLE
                 }
             }
         }
-    }
 
-    private fun updatePortals(engine: GameEngine, pairs: List<World2StagesData.PortalPairSpec>) {
-        if (engine.portalCooldown > 0f) return
-        val p = engine.player
-        for (pair in pairs) {
-            val entry = pair.entryRect
-            if (rectsOverlap(p.left, p.top, p.right, p.bottom, entry.left, entry.top, entry.right, entry.bottom)) {
-                val exit = pair.exitRect
-                p.x = exit.left + (exit.width - p.width) * 0.5f
-                p.y = exit.top + (exit.height - p.height) * 0.5f
-                p.vy = if (pair.isTrollDrop) 40f else -80f
-                p.isGrounded = false
-                p.jumpsRemaining = 2
-                engine.portalCooldown = 0.45f
-                engine.emitImpactSparks(p.centerX, p.centerY)
-                engine.playTrapSound()
-                break
+        val md = engine.movingDoor
+        if (!md.triggered && p.right >= md.left - Stage2Data.DOOR_TRIGGER_DISTANCE) {
+            md.triggered = true
+            md.pitCoverVy = 180f
+            engine.playTrapSound()
+        }
+        if (md.triggered) {
+            if (md.left < Stage2Data.DOOR_TARGET_LEFT) {
+                md.left = min(Stage2Data.DOOR_TARGET_LEFT, md.left + 740f * dt)
+            }
+            if (md.top > Stage2Data.DOOR_TARGET_TOP) {
+                md.top = max(Stage2Data.DOOR_TARGET_TOP, md.top - 110f * dt)
+            }
+            if (md.pitCoverVisible) {
+                md.pitCoverVy = min(1400f, md.pitCoverVy + 2400f * dt)
+                md.pitCoverTop += md.pitCoverVy * dt
+                md.pitCoverBottom += md.pitCoverVy * dt
             }
         }
     }
 
-    private fun updateSprings(engine: GameEngine, springs: List<World2StagesData.SpringSpec>) {
-        val p = engine.player
-        for (spring in springs) {
-            val r = spring.rect
-            if (p.vy >= -40f &&
-                rectsOverlap(p.left, p.top, p.right, p.bottom + 4f, r.left, r.top - 4f, r.right, r.bottom)
-            ) {
-                p.y = r.top - p.height - 2f
-                p.vy = spring.launchVy
-                p.isGrounded = false
-                p.jumpsRemaining = 1
-                engine.emitImpactSparks(p.centerX, r.top)
-                engine.playSpringSound()
-                break
-            }
+    private fun updateStage13(engine: GameEngine, dt: Float) {
+        val s5 = World1StagesData.Stage5
+        if (!engine.stage5CeilingSpikeTriggered &&
+            engine.player.bottom > 480f &&
+            engine.player.left <= s5.CEILING_SPIKES_TRIGGER_X
+        ) {
+            engine.stage5CeilingSpikeTriggered = true
+            engine.playTrapSound()
+        }
+        if (engine.stage5CeilingSpikeTriggered && engine.stage5CeilingSpikeY < s5.CEILING_SPIKES_TARGET_Y) {
+            engine.stage5CeilingSpikeY = min(
+                s5.CEILING_SPIKES_TARGET_Y,
+                engine.stage5CeilingSpikeY + 950f * dt
+            )
         }
     }
 
-    private fun updateStage16(engine: GameEngine, dt: Float) {
+    private fun updateStage14(engine: GameEngine, dt: Float) {
+        if (engine.stage6FakeExitTriggered && engine.stage6FakeExitDropY < 260f) {
+            engine.stage6FakeExitDropVy = min(1400f, engine.stage6FakeExitDropVy + 2400f * dt)
+            engine.stage6FakeExitDropY += engine.stage6FakeExitDropVy * dt
+        }
+    }
+
+    private fun updateStage17(engine: GameEngine, dt: Float) {
         val period = 2.4f
         for (piston in engine.stage16Pistons) {
             val spec = piston.spec
@@ -256,8 +213,19 @@ internal object World2StageLogic {
         }
     }
 
-    private fun updateStage17(engine: GameEngine, dt: Float) {
+    private fun updateStage18(engine: GameEngine, dt: Float) {
         for (h in engine.stage17Holders) {
+            if (h.steppedOn && !h.blockDestroyed) {
+                h.shatterTimer += dt
+                if (h.shatterTimer >= 0.25f) {
+                    h.blockDestroyed = true
+                    h.mineDropping = true
+                    h.mineVy = 90f
+                    val r = h.blockRect
+                    engine.emitImpactSparks((r.left + r.right) * 0.5f, (r.top + r.bottom) * 0.5f)
+                    engine.playTrapSound()
+                }
+            }
             if (h.mineDropping && h.mineY < Stage1Data.WORLD_HEIGHT + 80f) {
                 h.mineVy = min(900f, h.mineVy + 1400f * dt)
                 h.mineY += h.mineVy * dt
@@ -265,7 +233,7 @@ internal object World2StageLogic {
         }
     }
 
-    private fun updateStage18(engine: GameEngine, dt: Float) {
+    private fun updateStage19(engine: GameEngine, dt: Float) {
         val target = if (engine.stage18FloorShifted) World2StagesData.Stage18.SHIFT_AMOUNT_Y else 0f
         if (engine.stage18ShiftOffset > target) {
             engine.stage18ShiftOffset = max(target, engine.stage18ShiftOffset - 480f * dt)
@@ -277,12 +245,20 @@ internal object World2StageLogic {
         if (boss.hitFlashTimer > 0f) {
             boss.hitFlashTimer = max(0f, boss.hitFlashTimer - dt)
         }
+        if (boss.overloadCooldown > 0f) {
+            boss.overloadCooldown = max(0f, boss.overloadCooldown - dt)
+        }
 
-        // Update homing electric orbs
+        // Update homing electric orbs with 6.5s TTL
         val p = engine.player
         val orbIt = engine.electricOrbs.iterator()
         while (orbIt.hasNext()) {
             val orb = orbIt.next()
+            orb.life -= dt
+            if (orb.life <= 0f) {
+                orbIt.remove()
+                continue
+            }
             val dx = p.centerX - orb.x
             val dy = p.centerY - orb.y
             val dist = max(1f, hypot(dx, dy))
@@ -300,6 +276,29 @@ internal object World2StageLogic {
         }
 
         if (boss.isDefeated) return
+
+        // Alternating upper-catwalk Overload Switches
+        val switches = World2StagesData.Stage20.overloadSwitches
+        val activeSwitch = switches[boss.overloadSwitchIdx % switches.size]
+        if (boss.overloadCooldown <= 0f &&
+            SpikeHitbox.rectsOverlap(
+                p.left, p.top, p.right, p.bottom,
+                activeSwitch.left, activeSwitch.top, activeSwitch.right, activeSwitch.bottom
+            )
+        ) {
+            boss.hp = max(0, boss.hp - 1)
+            boss.hitFlashTimer = 0.14f
+            boss.overloadSwitchIdx = (boss.overloadSwitchIdx + 1) % switches.size
+            boss.overloadCooldown = 0.65f
+            engine.emitImpactSparks((activeSwitch.left + activeSwitch.right) * 0.5f, activeSwitch.top)
+            engine.emitImpactSparks(boss.centerX, boss.centerY)
+            engine.playSwitchUnlockSound()
+            engine.triggerLightShake(0.14f)
+            if (boss.hp <= 0) {
+                engine.onCyberBossDefeated()
+                return
+            }
+        }
 
         // Bobbing motion
         boss.y = World2StagesData.Stage20.CORE_Y + sin(engine.worldTime * 2.1f) * 52f
@@ -362,79 +361,125 @@ internal object World2StageLogic {
 
         when (engine.currentStage) {
             11 -> {
-                for (saw in engine.stage11Saws) {
-                    if (circleRectOverlap(saw.x, saw.y, saw.radius - 4f, pLeft, pTop, pRight, pBottom)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val cs = engine.stage11CeilingSaw
-                if (circleRectOverlap(cs.x, cs.y, cs.radius - 4f, pLeft, pTop, pRight, pBottom)) {
+                val cs = Stage3Data.ceilingSpikes
+                if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, cs.left, cs.baseY, cs.count, cs.spikeWidth, cs.spikeHeight, SpikeDir.DOWN)) {
                     engine.triggerDeath()
                     return
                 }
-                checkDoor(engine, World2StagesData.Stage11.exitDoor, 12, "STAGE 11 CLEARED!  WELCOME TO STAGE 12")
+                if (engine.ambushGallon.active &&
+                    SpikeHitbox.rectsOverlap(
+                        pLeft, pTop, pRight, pBottom,
+                        engine.ambushGallon.left + 5f, engine.ambushGallon.top + 6f,
+                        engine.ambushGallon.right - 5f, engine.ambushGallon.bottom - 4f
+                    )
+                ) {
+                    engine.triggerDeath()
+                    return
+                }
+                checkDoor(engine, Stage3Data.exitDoor, 12, "STAGE 11 CLEARED!  WELCOME TO STAGE 12")
             }
 
             12 -> {
-                val ts = World2StagesData.Stage12.trollSpikes
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, ts.left + 5f, ts.baseY - ts.spikeHeight + 6f, ts.right - 5f, ts.baseY)) {
+                val ms = engine.movingSpikes
+                if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, ms.x, ms.baseY, ms.count, ms.spikeWidth, ms.spikeHeight, SpikeDir.UP)) {
                     engine.triggerDeath()
                     return
                 }
-                checkDoor(engine, World2StagesData.Stage12.exitDoor, 13, "STAGE 12 CLEARED!  WELCOME TO STAGE 13")
+                val sb = engine.slammingBlock
+                if (sb.slamPhase == SlamPhase.SLAMMING &&
+                    SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, sb.left + 4f, sb.top + 4f, sb.right - 4f, sb.bottom - 2f)
+                ) {
+                    engine.triggerDeath()
+                    return
+                }
+                if (engine.movingDoor.triggered) {
+                    val pit = Stage2Data.hiddenPitSpikes
+                    if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, pit.left, pit.baseY, pit.count, pit.spikeWidth, pit.spikeHeight, SpikeDir.UP)) {
+                        engine.triggerDeath()
+                        return
+                    }
+                }
+                val md = engine.movingDoor
+                if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, md.left + 8f, md.top + 8f, md.right - 8f, md.bottom)) {
+                    engine.advanceToNextStage(13, "STAGE 12 CLEARED!  WELCOME TO STAGE 13")
+                }
             }
 
             13 -> {
-                val cs = World2StagesData.Stage13.ceilingSpikes
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, cs.left + 5f, cs.baseY, cs.right - 5f, cs.baseY + cs.spikeHeight - 6f)) {
+                val s5 = World1StagesData.Stage5
+                val cs = s5.conveyorSpikes
+                if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, cs.left, cs.baseY, cs.count, cs.spikeWidth, cs.spikeHeight, SpikeDir.UP)) {
                     engine.triggerDeath()
                     return
                 }
-                val ps = World2StagesData.Stage13.pitSpikes
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, ps.left + 5f, ps.baseY - ps.spikeHeight + 6f, ps.right - 5f, ps.baseY)) {
+                val drop = s5.droppingCeilingSpikes
+                if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, drop.left, engine.stage5CeilingSpikeY, drop.count, drop.spikeWidth, drop.spikeHeight, SpikeDir.DOWN)) {
                     engine.triggerDeath()
                     return
                 }
-                checkDoor(engine, World2StagesData.Stage13.exitDoor, 14, "STAGE 13 CLEARED!  WELCOME TO STAGE 14")
+                checkDoor(engine, s5.exitDoor, 14, "STAGE 13 CLEARED!  WELCOME TO STAGE 14")
             }
 
             14 -> {
-                for (strip in World2StagesData.Stage14.spikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
+                val s6 = World1StagesData.Stage6
+                for (strip in s6.pitSpikes) {
+                    if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight, SpikeDir.UP)) {
                         engine.triggerDeath()
                         return
                     }
                 }
-                checkDoor(engine, World2StagesData.Stage14.exitDoor, 15, "STAGE 14 CLEARED!  WELCOME TO STAGE 15")
+                val fPit = s6.fakeExitPitSpikes
+                if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, fPit.left, fPit.baseY, fPit.count, fPit.spikeWidth, fPit.spikeHeight, SpikeDir.UP)) {
+                    engine.triggerDeath()
+                    return
+                }
+                if (!engine.stage6FakeExitTriggered) {
+                    val fd = s6.fakeExitDoor
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, fd.left + 6f, fd.top + 6f, fd.right - 6f, fd.bottom)) {
+                        engine.stage6FakeExitTriggered = true
+                        engine.stage6FakeExitDropVy = 160f
+                        engine.playTrapSound()
+                    }
+                }
+                checkDoor(engine, s6.realExitDoor, 15, "STAGE 14 CLEARED!  WELCOME TO STAGE 15")
             }
 
             15 -> {
-                for (strip in World2StagesData.Stage15.spikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
+                for (strip in World2StagesData.Stage14.spikes) {
+                    if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight, SpikeDir.UP)) {
                         engine.triggerDeath()
                         return
                     }
                 }
-                checkDoor(engine, World2StagesData.Stage15.exitDoor, 16, "STAGE 15 CLEARED!  WELCOME TO STAGE 16")
+                checkDoor(engine, World2StagesData.Stage14.exitDoor, 16, "STAGE 15 CLEARED!  WELCOME TO STAGE 16")
             }
 
             16 -> {
+                for (strip in World2StagesData.Stage15.spikes) {
+                    if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight, SpikeDir.UP)) {
+                        engine.triggerDeath()
+                        return
+                    }
+                }
+                checkDoor(engine, World2StagesData.Stage15.exitDoor, 17, "STAGE 16 CLEARED!  WELCOME TO STAGE 17")
+            }
+
+            17 -> {
                 for (piston in engine.stage16Pistons) {
                     val spec = piston.spec
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, spec.leftStartX - 30f, spec.top + 4f, piston.leftArmRight, spec.bottom - 4f) ||
-                        rectsOverlap(pLeft, pTop, pRight, pBottom, piston.rightArmLeft, spec.top + 4f, spec.rightStartX + 30f, spec.bottom - 4f)
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, spec.leftStartX - 30f, spec.top + 4f, piston.leftArmRight, spec.bottom - 4f) ||
+                        SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, piston.rightArmLeft, spec.top + 4f, spec.rightStartX + 30f, spec.bottom - 4f)
                     ) {
                         engine.triggerDeath()
                         return
                     }
                 }
-                checkDoor(engine, World2StagesData.Stage16.exitDoor, 17, "STAGE 16 CLEARED!  WELCOME TO STAGE 17")
+                checkDoor(engine, World2StagesData.Stage16.exitDoor, 18, "STAGE 17 CLEARED!  WELCOME TO STAGE 18")
             }
 
-            17 -> {
+            18 -> {
                 for (h in engine.stage17Holders) {
-                    if (circleRectOverlap(h.mineX, h.mineY, h.mineRadius - 4f, pLeft, pTop, pRight, pBottom)) {
+                    if (SpikeHitbox.circleRectOverlap(h.mineX, h.mineY, h.mineRadius - 4f, pLeft, pTop, pRight, pBottom)) {
                         engine.triggerDeath()
                         return
                     }
@@ -442,17 +487,17 @@ internal object World2StageLogic {
                 for (m in World2StagesData.Stage17.ceilingMines) {
                     val cx = (m.left + m.right) * 0.5f
                     val cy = (m.top + m.bottom) * 0.5f
-                    if (circleRectOverlap(cx, cy, m.width * 0.45f, pLeft, pTop, pRight, pBottom)) {
+                    if (SpikeHitbox.circleRectOverlap(cx, cy, m.width * 0.45f, pLeft, pTop, pRight, pBottom)) {
                         engine.triggerDeath()
                         return
                     }
                 }
-                checkDoor(engine, World2StagesData.Stage17.exitDoor, 18, "STAGE 17 CLEARED!  WELCOME TO STAGE 18")
+                checkDoor(engine, World2StagesData.Stage17.exitDoor, 19, "STAGE 18 CLEARED!  WELCOME TO STAGE 19")
             }
 
-            18 -> {
+            19 -> {
                 for (strip in World2StagesData.Stage18.pitSpikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
+                    if (SpikeHitbox.hitsDirectionalSpikes(pLeft, pTop, pRight, pBottom, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight, SpikeDir.UP)) {
                         engine.triggerDeath()
                         return
                     }
@@ -464,22 +509,12 @@ internal object World2StageLogic {
                     baseDoor.right,
                     baseDoor.bottom + engine.stage18ShiftOffset
                 )
-                checkDoor(engine, shiftedDoor, 19, "STAGE 18 CLEARED!  WELCOME TO STAGE 19")
-            }
-
-            19 -> {
-                for (saw in engine.stage19Saws) {
-                    if (circleRectOverlap(saw.x, saw.y, saw.radius - 4f, pLeft, pTop, pRight, pBottom)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                checkDoor(engine, World2StagesData.Stage19.exitDoor, 20, "STAGE 19 CLEARED!  BOSS: CYBER CORE")
+                checkDoor(engine, shiftedDoor, 20, "STAGE 19 CLEARED!  BOSS: CYBER CORE")
             }
 
             20 -> {
                 for (orb in engine.electricOrbs) {
-                    if (circleRectOverlap(orb.x, orb.y, orb.radius - 2f, pLeft, pTop, pRight, pBottom)) {
+                    if (SpikeHitbox.circleRectOverlap(orb.x, orb.y, orb.radius - 2f, pLeft, pTop, pRight, pBottom)) {
                         engine.triggerDeath()
                         return
                     }
@@ -487,7 +522,32 @@ internal object World2StageLogic {
 
                 val boss = engine.cyberBoss
                 if (!boss.isDefeated) {
-                    if (circleRectOverlap(boss.centerX, boss.centerY, boss.size * 0.44f, pLeft, pTop, pRight, pBottom)) {
+                    // Core stomp check (no-shoot damage option)
+                    val coreStompHit = p.stompGraceTimer <= 0f && p.vy >= 0f &&
+                        SpikeHitbox.rectsOverlap(
+                            p.left, p.top, p.right, p.bottom,
+                            boss.centerX - 65f, boss.top - 12f, boss.centerX + 65f, boss.top + 52f
+                        )
+                    if (coreStompHit) {
+                        boss.hp = max(0, boss.hp - 1)
+                        boss.hitFlashTimer = 0.14f
+                        p.y = boss.top - p.height - 8f
+                        p.vy = -640f
+                        p.isGrounded = false
+                        p.jumpsRemaining = 2
+                        p.stompGraceTimer = 0.50f
+                        engine.emitImpactSparks(p.centerX, boss.top)
+                        engine.playSpringSound()
+                        engine.triggerLightShake(0.12f)
+                        if (boss.hp <= 0) {
+                            engine.onCyberBossDefeated()
+                        }
+                        return
+                    }
+
+                    if (p.stompGraceTimer <= 0f &&
+                        SpikeHitbox.circleRectOverlap(boss.centerX, boss.centerY, boss.size * 0.44f, pLeft, pTop, pRight, pBottom)
+                    ) {
                         engine.triggerDeath()
                         return
                     }
@@ -502,7 +562,7 @@ internal object World2StageLogic {
                     }
                 } else {
                     val door = World2StagesData.Stage20.victoryExitDoor
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
                         engine.triggerStageClear()
                     }
                 }
@@ -512,17 +572,9 @@ internal object World2StageLogic {
 
     private fun checkDoor(engine: GameEngine, door: Stage1Data.PlatformRect, nextStage: Int, banner: String) {
         val p = engine.player
-        if (rectsOverlap(p.left + 4f, p.top + 3f, p.right - 4f, p.bottom - 2f, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
+        if (SpikeHitbox.rectsOverlap(p.left + 4f, p.top + 3f, p.right - 4f, p.bottom - 2f, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
             engine.advanceToNextStage(nextStage, banner)
         }
-    }
-
-    private fun circleRectOverlap(cx: Float, cy: Float, radius: Float, l: Float, t: Float, r: Float, b: Float): Boolean {
-        val nearestX = cx.coerceIn(l, r)
-        val nearestY = cy.coerceIn(t, b)
-        val dx = cx - nearestX
-        val dy = cy - nearestY
-        return dx * dx + dy * dy <= radius * radius
     }
 
     private fun lineHitsRect(
@@ -530,7 +582,6 @@ internal object World2StageLogic {
         l: Float, t: Float, r: Float, b: Float,
         halfThickness: Float
     ): Boolean {
-        // Sample points along the rotating laser beam segment for fast, deterministic AABB check
         val steps = 36
         for (i in 0..steps) {
             val f = i / steps.toFloat()
@@ -543,12 +594,5 @@ internal object World2StageLogic {
             }
         }
         return false
-    }
-
-    private fun rectsOverlap(
-        l1: Float, t1: Float, r1: Float, b1: Float,
-        l2: Float, t2: Float, r2: Float, b2: Float
-    ): Boolean {
-        return l1 < r2 && r1 > l2 && t1 < b2 && b1 > t2
     }
 }

@@ -19,8 +19,7 @@ class ControlPreferencesTest {
             positions = mapOf(
                 ControlButtonId.LEFT to NormalizedPoint(0.15f, 0.72f),
                 ControlButtonId.RIGHT to NormalizedPoint(0.28f, 0.72f),
-                ControlButtonId.JUMP to NormalizedPoint(0.84f, 0.65f),
-                ControlButtonId.SHOOT to NormalizedPoint(0.72f, 0.78f)
+                ControlButtonId.JUMP to NormalizedPoint(0.84f, 0.65f)
             ),
             sizePercent = 135,
             opacityPercent = 45,
@@ -39,11 +38,11 @@ class ControlPreferencesTest {
     @Test
     fun `swap hands mirrors clusters horizontally`() {
         val base = ControlConfig()
+        assertEquals(3, ControlButtonId.entries.size)
         val swapped = base.swappedHands()
         assertTrue(swapped.positions.getValue(ControlButtonId.LEFT).x > 0.5f)
         assertTrue(swapped.positions.getValue(ControlButtonId.RIGHT).x > 0.5f)
         assertTrue(swapped.positions.getValue(ControlButtonId.JUMP).x < 0.5f)
-        assertTrue(swapped.positions.getValue(ControlButtonId.SHOOT).x < 0.5f)
         assertTrue(
             "LEFT should remain left of RIGHT for thumb ergonomics",
             swapped.positions.getValue(ControlButtonId.LEFT).x < swapped.positions.getValue(ControlButtonId.RIGHT).x

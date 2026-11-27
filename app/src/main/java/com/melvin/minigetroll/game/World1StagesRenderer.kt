@@ -2,60 +2,16 @@ package com.melvin.minigetroll.game
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import kotlin.math.sin
 
+/**
+ * Renders Stages 9 and 10 (U-Turn Chamber + Gallon King Citadel with Zap Switches).
+ */
 internal class World1StagesRenderer(private val r: GameRenderer) {
-
-    private val conveyorBodyPaint = Paint().apply { color = Color.parseColor("#334155") }
-    private val conveyorBorderPaint = Paint().apply {
-        color = Color.parseColor("#64748B")
-        style = Paint.Style.STROKE
-        strokeWidth = 2.5f
-    }
-    private val conveyorArrowPaint = Paint().apply {
-        color = Color.parseColor("#FACC15")
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        textSize = 18f
-        textAlign = Paint.Align.CENTER
-        isAntiAlias = true
-    }
-
-    private val crumblePaint = Paint().apply { color = Color.parseColor("#78350F") }
-    private val crumbleTopPaint = Paint().apply { color = Color.parseColor("#D97706") }
-    private val crumbleWarnPaint = Paint().apply {
-        color = Color.parseColor("#FF4D6D")
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-    }
-    private val crumbleGhostPaint = Paint().apply {
-        color = Color.argb(110, 250, 204, 21)
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-        pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
-    }
-
-    private val laserEmitterPaint = Paint().apply { color = Color.parseColor("#475569") }
-    private val laserWarnPaint = Paint().apply {
-        color = Color.argb(170, 250, 204, 21)
-        strokeWidth = 3f
-        pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
-    }
-    private val laserGlowPaint = Paint().apply {
-        color = Color.argb(120, 255, 30, 60)
-        strokeWidth = 22f
-    }
-    private val laserCorePaint = Paint().apply {
-        color = Color.parseColor("#FFE4E6")
-        strokeWidth = 6f
-    }
-
-    private val wallFillPaint = Paint().apply { color = Color.parseColor("#450A0A") }
-    private val wallEdgePaint = Paint().apply { color = Color.parseColor("#FF1E3C") }
 
     private val dropWarnOverlayPaint = Paint().apply {
         color = Color.argb(110, 239, 68, 68)
@@ -64,6 +20,27 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
         color = Color.parseColor("#FACC15")
         style = Paint.Style.STROKE
         strokeWidth = 3f
+    }
+
+    private val zapActivePaint = Paint().apply {
+        color = Color.parseColor("#FACC15")
+        isAntiAlias = true
+    }
+    private val zapInactivePaint = Paint().apply {
+        color = Color.argb(90, 148, 163, 184)
+        isAntiAlias = true
+    }
+    private val zapBorderPaint = Paint().apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f
+    }
+    private val zapTextPaint = Paint().apply {
+        color = Color.parseColor("#FACC15")
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        textSize = 13f
+        textAlign = Paint.Align.CENTER
+        isAntiAlias = true
     }
 
     private val bossBluePaint = Paint().apply {
@@ -126,199 +103,26 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
 
     fun renderStage(canvas: Canvas, engine: GameEngine) {
         when (engine.currentStage) {
-            4 -> renderStage4(canvas, engine)
-            5 -> renderStage5(canvas, engine)
-            6 -> renderStage6(canvas, engine)
-            7 -> renderStage7(canvas, engine)
-            8 -> renderStage8(canvas, engine)
             9 -> renderStage9(canvas, engine)
             10 -> renderStage10(canvas, engine)
         }
     }
 
-    private fun renderStage4(canvas: Canvas, engine: GameEngine) {
-        val s4 = World1StagesData.Stage4
-        r.drawExitDoor(canvas, s4.exitDoor.left, s4.exitDoor.top, s4.exitDoor.right, s4.exitDoor.bottom, engine.worldTime)
-        r.drawSolidPlatforms(canvas, s4.solids)
-
-        // Disappearing bridge
-        val bridge = engine.stage4Bridge
-        if (!bridge.gone) {
-            val br = bridge.rect
-            val shakeX = if (bridge.steppedOn) sin(engine.worldTime * 75f) * 3f else 0f
-            canvas.save()
-            canvas.translate(shakeX, 0f)
-            r.drawFakeBridgeRect(canvas, br.left, br.top, br.right, br.bottom)
-            canvas.restore()
-        }
-
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-        r.drawFakeSaveBox(canvas, engine.fakeSaveBox, engine.worldTime)
-
-        if (engine.fakeSaveBox.triggered) {
-            val fs = engine.fakeSaveBox
-            r.drawSpikeRow(canvas, fs.left - 12f, fs.top + 4f, 3, 22f, 22f)
-            r.drawDownwardSpikeRow(canvas, fs.left - 12f, fs.bottom - 2f, 3, 22f, 18f)
-        }
-
-        for (g in engine.dynamicGallons) {
-            r.drawGallon(canvas, g.left, g.top, g.right, g.bottom, 0f)
-        }
-    }
-
-    private fun renderStage5(canvas: Canvas, engine: GameEngine) {
-        val s5 = World1StagesData.Stage5
-        r.drawExitDoor(canvas, s5.exitDoor.left, s5.exitDoor.top, s5.exitDoor.right, s5.exitDoor.bottom, engine.worldTime)
-        r.drawSolidPlatforms(canvas, s5.solids)
-
-        // Animated conveyor belt floors
-        for (conv in s5.conveyors) {
-            val rect = conv.rect
-            canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, conveyorBodyPaint)
-            canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, conveyorBorderPaint)
-
-            canvas.save()
-            canvas.clipRect(rect.left + 3f, rect.top, rect.right - 3f, rect.bottom)
-            val dir = if (conv.pushSpeed >= 0f) 1f else -1f
-            val glyph = if (dir > 0f) ">" else "<"
-            val scroll = ((engine.worldTime * conv.pushSpeed * 0.45f) % 36f + 36f) % 36f
-            var x = rect.left - 36f + scroll
-            while (x < rect.right + 36f) {
-                canvas.drawText(glyph, x, rect.top + 25f, conveyorArrowPaint)
-                x += 36f
-            }
-            canvas.restore()
-        }
-
-        val cs = s5.conveyorSpikes
-        r.drawSpikeRow(canvas, cs.left, cs.baseY, cs.count, cs.spikeWidth, cs.spikeHeight)
-
-        // Dropping ceiling spikes
-        val drop = s5.droppingCeilingSpikes
-        canvas.drawRect(drop.left - 4f, 0f, drop.right + 4f, engine.stage5CeilingSpikeY, laserEmitterPaint)
-        r.drawDownwardSpikeRow(canvas, drop.left, engine.stage5CeilingSpikeY, drop.count, drop.spikeWidth, drop.spikeHeight)
-
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-    }
-
-    private fun renderStage6(canvas: Canvas, engine: GameEngine) {
-        val s6 = World1StagesData.Stage6
-        r.drawExitDoor(canvas, s6.realExitDoor.left, s6.realExitDoor.top, s6.realExitDoor.right, s6.realExitDoor.bottom, engine.worldTime)
-
-        // Decoy EXIT door + floor that drop when touched
-        if (engine.stage6FakeExitDropY < 240f) {
-            val fd = s6.fakeExitDoor
-            val ff = s6.fakeExitFloor
-            val dy = engine.stage6FakeExitDropY
-            r.drawExitDoor(canvas, fd.left, fd.top + dy, fd.right, fd.bottom + dy, engine.worldTime)
-            r.drawSolidPlatforms(
-                canvas,
-                listOf(Stage1Data.PlatformRect(ff.left, ff.top + dy, ff.right, ff.bottom + dy))
-            )
-        }
-
-        for (strip in s6.pitSpikes) {
-            r.drawSpikeRow(canvas, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight)
-        }
-        val fp = s6.fakeExitPitSpikes
-        r.drawSpikeRow(canvas, fp.left, fp.baseY, fp.count, fp.spikeWidth, fp.spikeHeight)
-
-        r.drawSolidPlatforms(canvas, s6.solids)
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-        r.drawInvisibleBlocks(canvas, engine.stage6MazeBlocks)
-    }
-
-    private fun renderStage7(canvas: Canvas, engine: GameEngine) {
-        val s7 = World1StagesData.Stage7
-        for (zone in s7.gravityZones) {
-            val inside = engine.player.centerX in zone.left..zone.right &&
-                engine.player.bottom > zone.top &&
-                engine.player.top < zone.bottom
-            r.drawReverseGravityZoneRect(canvas, zone.left, zone.top, zone.right, zone.bottom, engine.worldTime, inside)
-        }
-
-        r.drawExitDoor(canvas, s7.exitDoor.left, s7.exitDoor.top, s7.exitDoor.right, s7.exitDoor.bottom, engine.worldTime)
-
-        for (strip in s7.floorSpikes) {
-            r.drawSpikeRow(canvas, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight)
-        }
-        for (strip in s7.ceilingSpikes) {
-            r.drawDownwardSpikeRow(canvas, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight)
-        }
-
-        r.drawSolidPlatforms(canvas, s7.solids)
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-    }
-
-    private fun renderStage8(canvas: Canvas, engine: GameEngine) {
-        val s8 = World1StagesData.Stage8
-        r.drawExitDoor(canvas, s8.exitDoor.left, s8.exitDoor.top, s8.exitDoor.right, s8.exitDoor.bottom, engine.worldTime)
-        r.drawSolidPlatforms(canvas, s8.solids)
-
-        for (c in engine.stage8Crumbles) {
-            val rect = c.rect
-            if (!c.gone) {
-                val shakeX = if (c.steppedOn) sin(engine.worldTime * 80f) * 3f else 0f
-                canvas.save()
-                canvas.translate(shakeX, 0f)
-                canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, crumblePaint)
-                canvas.drawRect(rect.left, rect.top, rect.right, rect.top + 8f, crumbleTopPaint)
-                if (c.steppedOn) {
-                    canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, crumbleWarnPaint)
-                }
-                canvas.restore()
-            } else if (c.respawnTimer <= 0.6f) {
-                canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, crumbleGhostPaint)
-            }
-        }
-
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-
-        for (g in engine.dynamicGallons) {
-            r.drawGallon(canvas, g.left, g.top, g.right, g.bottom, 0f)
-        }
-    }
-
     private fun renderStage9(canvas: Canvas, engine: GameEngine) {
-        val s9 = World1StagesData.Stage9
-        r.drawExitDoor(canvas, s9.exitDoor.left, s9.exitDoor.top, s9.exitDoor.right, s9.exitDoor.bottom, engine.worldTime)
-        r.drawSolidPlatforms(canvas, s9.solids)
-
-        for (strip in s9.sprintSpikes) {
-            r.drawSpikeRow(canvas, strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight)
-        }
-
-        // Timed pulsing lasers
-        for (laser in engine.stage9Lasers) {
-            val spec = laser.spec
-            canvas.drawRect(spec.x - 14f, spec.top - 12f, spec.x + 14f, spec.top, laserEmitterPaint)
-            if (laser.isActive) {
-                canvas.drawLine(spec.x, spec.top, spec.x, spec.bottom, laserGlowPaint)
-                canvas.drawLine(spec.x, spec.top, spec.x, spec.bottom, laserCorePaint)
-            } else if (laser.isWarning) {
-                canvas.drawLine(spec.x, spec.top, spec.x, spec.bottom, laserWarnPaint)
-            }
-        }
-
-        r.drawSaveBox(canvas, engine.saveBox, engine.worldTime)
-
-        // Chasing spike wall from the left
-        if (engine.stage9WallActive) {
-            val wl = engine.stage9WallX
-            val wr = wl + s9.WALL_WIDTH
-            canvas.drawRect(wl, 40f, wr, 650f, wallFillPaint)
-            canvas.drawRect(wr - 6f, 40f, wr, 650f, wallEdgePaint)
-            var sy = 56f
-            while (sy < 630f) {
-                tempPath.reset()
-                tempPath.moveTo(wr, sy)
-                tempPath.lineTo(wr + 18f, sy + 13f)
-                tempPath.lineTo(wr, sy + 26f)
-                tempPath.close()
-                canvas.drawPath(tempPath, wallEdgePaint)
-                sy += 28f
-            }
-        }
+        val door = Stage1Data.exitDoor
+        r.drawExitDoor(canvas, door.left, door.top, door.right, door.bottom, engine.worldTime)
+        r.drawSolidPlatforms(canvas, Stage1Data.solidPlatforms)
+        r.drawFakeBridge(canvas, engine.fakeFloor)
+        r.drawPopupSpikes(canvas, engine.popupSpikes)
+        r.drawPitSpikes(canvas)
+        r.drawGallon(
+            canvas,
+            engine.flyingGallon.left,
+            engine.flyingGallon.top,
+            engine.flyingGallon.right,
+            engine.flyingGallon.bottom,
+            engine.flyingGallon.wobbleTimer
+        )
     }
 
     private fun renderStage10(canvas: Canvas, engine: GameEngine) {
@@ -344,6 +148,23 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
             val d = s10.victoryExitDoor
             r.drawExitDoor(canvas, d.left, d.top, d.right, d.bottom, engine.worldTime)
         } else {
+            // Rotating Zap Switch pads on upper catwalks (stomp crown OR hit active ZAP pad)
+            val activeIdx = engine.boss.zapSwitchIdx % s10.zapSwitches.size
+            s10.zapSwitches.forEachIndexed { idx, sw ->
+                val isActive = idx == activeIdx
+                tempRect.set(sw.left, sw.top, sw.right, sw.bottom)
+                if (isActive) {
+                    val pulse = 0.7f + 0.3f * sin(engine.worldTime * 8f)
+                    zapActivePaint.alpha = (185 + pulse * 70).toInt().coerceIn(180, 255)
+                    canvas.drawRoundRect(tempRect, 4f, 4f, zapActivePaint)
+                    canvas.drawRoundRect(tempRect, 4f, 4f, zapBorderPaint)
+                    canvas.drawText("ZAP!", (sw.left + sw.right) * 0.5f, sw.top - 6f, zapTextPaint)
+                } else {
+                    canvas.drawRoundRect(tempRect, 4f, 4f, zapInactivePaint)
+                }
+            }
+            zapActivePaint.alpha = 255
+
             drawGallonKingBoss(canvas, engine.boss, engine.worldTime)
             drawBossHpBar(canvas, engine.boss)
         }
@@ -377,7 +198,7 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
         val b = boss.bottom + bob
         val cx = (l + right) * 0.5f
 
-        // Royal golden crown
+        // Royal golden crown (stomp target)
         tempPath.reset()
         tempPath.moveTo(cx - 46f, t + 14f)
         tempPath.lineTo(cx - 52f, t - 26f)
@@ -412,7 +233,6 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
         canvas.drawCircle(cx - 36f, t + 105f, 7f, bossTextPaint)
         canvas.drawCircle(cx + 24f, t + 105f, 7f, bossTextPaint)
 
-        // Angry brow slashes
         tempPath.reset()
         tempPath.moveTo(cx - 58f, t + 78f)
         tempPath.lineTo(cx - 12f, t + 94f)
@@ -459,6 +279,6 @@ internal class World1StagesRenderer(private val r: GameRenderer) {
         tempRect.set(barLeft, barTop, barRight, barBottom)
         canvas.drawRoundRect(tempRect, 6f, 6f, hpBorderPaint)
 
-        canvas.drawText("GALLON KING  (${boss.hp}/${boss.maxHp})", (barLeft + barRight) * 0.5f, barTop + 18f, hpLabelPaint)
+        canvas.drawText("GALLON KING  (${boss.hp}/${boss.maxHp}) — STOMP OR ZAP!", (barLeft + barRight) * 0.5f, barTop + 18f, hpLabelPaint)
     }
 }

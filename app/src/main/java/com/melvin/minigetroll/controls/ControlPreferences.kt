@@ -6,8 +6,7 @@ import android.content.SharedPreferences
 enum class ControlButtonId(val label: String) {
     LEFT("◀"),
     RIGHT("▶"),
-    JUMP("JUMP"),
-    SHOOT("SHOOT")
+    JUMP("JUMP")
 }
 
 data class NormalizedPoint(
@@ -31,18 +30,16 @@ data class ControlConfig(
         const val DEFAULT_OPACITY_PERCENT = 75
 
         fun defaultPositions(): Map<ControlButtonId, NormalizedPoint> = mapOf(
-            ControlButtonId.LEFT to NormalizedPoint(0.085f, 0.80f),
-            ControlButtonId.RIGHT to NormalizedPoint(0.205f, 0.80f),
-            ControlButtonId.SHOOT to NormalizedPoint(0.785f, 0.82f),
-            ControlButtonId.JUMP to NormalizedPoint(0.905f, 0.77f)
+            ControlButtonId.LEFT to NormalizedPoint(0.09f, 0.80f),
+            ControlButtonId.RIGHT to NormalizedPoint(0.22f, 0.80f),
+            ControlButtonId.JUMP to NormalizedPoint(0.88f, 0.78f)
         )
     }
 
     fun swappedHands(): ControlConfig {
-        val currentLeft = positions[ControlButtonId.LEFT] ?: NormalizedPoint(0.085f, 0.80f)
-        val currentRight = positions[ControlButtonId.RIGHT] ?: NormalizedPoint(0.205f, 0.80f)
-        val currentShoot = positions[ControlButtonId.SHOOT] ?: NormalizedPoint(0.785f, 0.82f)
-        val currentJump = positions[ControlButtonId.JUMP] ?: NormalizedPoint(0.905f, 0.77f)
+        val currentLeft = positions[ControlButtonId.LEFT] ?: NormalizedPoint(0.09f, 0.80f)
+        val currentRight = positions[ControlButtonId.RIGHT] ?: NormalizedPoint(0.22f, 0.80f)
+        val currentJump = positions[ControlButtonId.JUMP] ?: NormalizedPoint(0.88f, 0.78f)
 
         // Mirror horizontally while keeping LEFT to the left of RIGHT for natural thumb ergonomics.
         val mirroredLeftX = 1f - currentRight.x
@@ -52,7 +49,6 @@ data class ControlConfig(
             positions = mapOf(
                 ControlButtonId.LEFT to NormalizedPoint(mirroredLeftX.coerceIn(0.05f, 0.95f), currentLeft.y),
                 ControlButtonId.RIGHT to NormalizedPoint(mirroredRightX.coerceIn(0.05f, 0.95f), currentRight.y),
-                ControlButtonId.SHOOT to NormalizedPoint((1f - currentShoot.x).coerceIn(0.05f, 0.95f), currentShoot.y),
                 ControlButtonId.JUMP to NormalizedPoint((1f - currentJump.x).coerceIn(0.05f, 0.95f), currentJump.y)
             )
         )

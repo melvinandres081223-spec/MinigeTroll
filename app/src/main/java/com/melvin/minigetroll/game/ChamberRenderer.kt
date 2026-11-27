@@ -315,6 +315,8 @@ internal object ChamberRenderer {
         spikeHeight: Float,
         dir: SpikeDir
     ) {
+        spikeFillPaint.color = r.activeTheme.fgColor
+        spikeHighlightPaint.color = r.activeTheme.doorColor
         when (dir) {
             SpikeDir.UP -> r.drawSpikeRow(canvas, left, baseY, count, spikeWidth, spikeHeight)
             SpikeDir.DOWN -> r.drawDownwardSpikeRow(canvas, left, baseY, count, spikeWidth, spikeHeight)

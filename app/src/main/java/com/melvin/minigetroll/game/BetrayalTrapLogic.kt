@@ -230,19 +230,7 @@ internal object BetrayalTrapLogic {
         }
     }
 
-    fun handleBulletHits(engine: GameEngine, b: Bullet): Boolean {
-        for (es in engine.explosiveSaves) {
-            val radius = (es.spec.size * 0.5f) * es.scale
-            if (circleOverlapsCircle(b.x, b.y, b.radius, es.centerX, es.centerY, radius)) {
-                if (!es.triggered) {
-                    triggerExplosiveSave(engine, es)
-                }
-                engine.emitImpactSparks(b.x, b.y)
-                return true
-            }
-        }
-        return false
-    }
+
 
     fun resolveRotatingWallCollisions(engine: GameEngine) {
         val p = engine.player
@@ -397,7 +385,7 @@ internal object BetrayalTrapLogic {
         val cx = spec.x
         val cy = spec.baseY - spec.trunkHeight - spec.canopyRadius * 0.35f
         val count = max(4, spec.appleCount)
-        val speed = if (engine.currentStage == 1) 142f else 168f
+        val speed = if (engine.currentStage == 9) 142f else 168f
         for (i in 0 until count) {
             val angle = (i / count.toFloat()) * (Math.PI.toFloat() * 2f)
             engine.apples.add(
@@ -422,12 +410,7 @@ internal object BetrayalTrapLogic {
         }
     }
 
-    private fun circleOverlapsCircle(x1: Float, y1: Float, r1: Float, x2: Float, y2: Float, r2: Float): Boolean {
-        val dx = x1 - x2
-        val dy = y1 - y2
-        val rr = r1 + r2
-        return dx * dx + dy * dy <= rr * rr
-    }
+
 
     private fun circleRectOverlap(cx: Float, cy: Float, radius: Float, l: Float, t: Float, r: Float, b: Float): Boolean {
         val nearestX = cx.coerceIn(l, r)

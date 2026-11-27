@@ -257,9 +257,9 @@ object World2StagesData {
         )
         val zeroGZone = PlatformRect(195f, 72f, 1140f, 640f)
         val mineHolders = listOf(
-            MineHolderSpec(PlatformRect(410f, 350f, 466f, 406f), mineOffsetX = 28f, mineOffsetY = -46f, mineRadius = 22f),
+            MineHolderSpec(PlatformRect(410f, 350f, 466f, 406f), mineOffsetX = 28f, mineOffsetY = 82f, mineRadius = 22f),
             MineHolderSpec(PlatformRect(620f, 240f, 676f, 296f), mineOffsetX = 28f, mineOffsetY = 92f, mineRadius = 22f),
-            MineHolderSpec(PlatformRect(865f, 410f, 921f, 466f), mineOffsetX = 28f, mineOffsetY = -48f, mineRadius = 24f)
+            MineHolderSpec(PlatformRect(865f, 410f, 921f, 466f), mineOffsetX = 28f, mineOffsetY = 82f, mineRadius = 24f)
         )
         val ceilingMines = listOf(
             PlatformRect(340f, 100f, 388f, 148f),
@@ -345,20 +345,24 @@ object World2StagesData {
         const val CORE_X = 950f
         const val CORE_Y = 260f
         const val CORE_SIZE = 150f
-        const val CORE_MAX_HP = 40
+        const val CORE_MAX_HP = 8
+        val overloadSwitches = listOf(
+            PlatformRect(96f, 280f, 152f, 310f),
+            PlatformRect(445f, 280f, 501f, 310f)
+        )
         val victoryExitDoor = PlatformRect(1145f, 480f, 1209f, 580f)
     }
 
     val stageNames = mapOf(
-        11 to "SAWBLADE FOUNDRY",
-        12 to "PORTAL LABYRINTH",
-        13 to "SPRING VAULT",
-        14 to "DARK CATACOMBS",
-        15 to "GLITCH U-TURN",
-        16 to "CRUSHER SHAFT",
-        17 to "ZERO-G REACTOR",
-        18 to "SHIFTING MATRIX",
-        19 to "FINAL GAUNTLET",
+        11 to "GRAVITY WRAP",
+        12 to "SLAM & BACKTRACK",
+        13 to "CONVEYOR MAZE",
+        14 to "INVISIBLE TOWER",
+        15 to "DARK CATACOMBS",
+        16 to "GLITCH U-TURN",
+        17 to "CRUSHER SHAFT",
+        18 to "ZERO-G REACTOR",
+        19 to "SHIFTING MATRIX",
         20 to "CYBER CORE CITADEL"
     )
 }

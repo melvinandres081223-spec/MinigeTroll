@@ -28,6 +28,7 @@ class GameSurfaceView @JvmOverloads constructor(
         fun onControlLayoutSaved(config: ControlConfig)
         fun onStageUpdated(currentStage: Int, unlockedStage: Int)
         fun onThemeUpdated(theme: BackgroundTheme)
+        fun onPhaseChanged(phase: GamePhase)
     }
 
     var callbacks: GameCallbacks? = null
@@ -46,6 +47,9 @@ class GameSurfaceView @JvmOverloads constructor(
         },
         onThemeChanged = { theme ->
             mainHandler.post { callbacks?.onThemeUpdated(theme) }
+        },
+        onPhaseChanged = { phase ->
+            mainHandler.post { callbacks?.onPhaseChanged(phase) }
         }
     )
     private val renderer = GameRenderer(resources.displayMetrics.density)
@@ -87,6 +91,19 @@ class GameSurfaceView @JvmOverloads constructor(
         synchronized(stateLock) {
             inputTracker.clearAll()
             engine.selectStage(stage)
+        }
+    }
+
+    fun openHub() {
+        synchronized(stateLock) {
+            inputTracker.clearAll()
+            engine.openHub()
+        }
+    }
+
+    fun getPhase(): GamePhase {
+        synchronized(stateLock) {
+            return engine.phase
         }
     }
 
@@ -239,12 +256,12 @@ class GameSurfaceView @JvmOverloads constructor(
                 return false
             }
 
-            // Tapping anywhere on Game Over or Stage Cleared resets immediately
-            if (engine.phase != GamePhase.PLAYING) {
+            // Tapping anywhere on Game Over resets; Stage Cleared returns to Stage Hub
+            if (engine.phase == GamePhase.GAME_OVER || engine.phase == GamePhase.STAGE_CLEARED) {
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     inputTracker.clearAll()
                     if (engine.phase == GamePhase.STAGE_CLEARED) {
-                        engine.selectStage(engine.currentStage)
+                        engine.openHub()
                     } else {
                         engine.resetStage()
                     }
@@ -253,7 +270,34 @@ class GameSurfaceView @JvmOverloads constructor(
                 return true
             }
 
-            // Active gameplay: multi-touch virtual control evaluation
+            // In Hub, tapping directly on an unlocked stage door enters that stage immediately
+            if (engine.phase == GamePhase.HUB && event.actionMasked == MotionEvent.ACTION_DOWN) {
+                val scale = min(
+                    width / Stage1Data.WORLD_WIDTH,
+                    height / Stage1Data.WORLD_HEIGHT
+                )
+                if (scale > 0f) {
+                    val worldPixelW = Stage1Data.WORLD_WIDTH * scale
+                    val worldPixelH = Stage1Data.WORLD_HEIGHT * scale
+                    val offsetX = (width - worldPixelW) * 0.5f
+                    val offsetY = (height - worldPixelH) * 0.5f
+                    val worldX = (event.x - offsetX) / scale
+                    val worldY = (event.y - offsetY) / scale
+
+                    for (stage in 1..engine.unlockedStage) {
+                        val door = Stage1To8Data.Hub.doorRectForStage(stage)
+                        if (worldX in (door.left - 8f)..(door.right + 8f) &&
+                            worldY in (door.top - 8f)..(door.bottom + 8f)
+                        ) {
+                            inputTracker.clearAll()
+                            engine.enterStageFromHub(stage)
+                            return true
+                        }
+                    }
+                }
+            }
+
+            // Active gameplay or Hub walking: multi-touch 3-button virtual control evaluation
             val geometries = renderer.computeButtonGeometries(width, height, controlConfig)
             val action = event.actionMasked
             val actionIndex = event.actionIndex
@@ -261,7 +305,6 @@ class GameSurfaceView @JvmOverloads constructor(
             var leftDown = false
             var rightDown = false
             var jumpDown = false
-            var shootDown = false
 
             for (i in 0 until event.pointerCount) {
                 val isLifting = (action == MotionEvent.ACTION_UP ||
@@ -279,7 +322,6 @@ class GameSurfaceView @JvmOverloads constructor(
                             ControlButtonId.LEFT -> leftDown = true
                             ControlButtonId.RIGHT -> rightDown = true
                             ControlButtonId.JUMP -> jumpDown = true
-                            ControlButtonId.SHOOT -> shootDown = true
                         }
                     }
                 }
@@ -288,7 +330,6 @@ class GameSurfaceView @JvmOverloads constructor(
             inputTracker.touchLeft = leftDown
             inputTracker.touchRight = rightDown
             inputTracker.touchJump = jumpDown
-            inputTracker.touchShoot = shootDown
             return true
         }
     }
@@ -364,16 +405,14 @@ class GameSurfaceView @JvmOverloads constructor(
                     }
                     return true
                 }
-                KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_J -> {
-                    if (event.repeatCount == 0) {
-                        inputTracker.padShoot = true
-                    }
-                    return true
-                }
                 KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_R -> {
-                    if (event.repeatCount == 0) {
+                    if (event.repeatCount == 0 && engine.phase != GamePhase.HUB) {
                         inputTracker.clearAll()
-                        engine.resetStage()
+                        if (engine.phase == GamePhase.STAGE_CLEARED) {
+                            engine.openHub()
+                        } else {
+                            engine.resetStage()
+                        }
                     }
                     return true
                 }
@@ -395,10 +434,6 @@ class GameSurfaceView @JvmOverloads constructor(
                 }
                 KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_W -> {
                     inputTracker.padJump = false
-                    return true
-                }
-                KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_J -> {
-                    inputTracker.padShoot = false
                     return true
                 }
             }

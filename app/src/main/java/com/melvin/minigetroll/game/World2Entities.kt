@@ -1,7 +1,7 @@
 package com.melvin.minigetroll.game
 
 /**
- * Runtime entity state classes for World 2 (Stages 11 through 20).
+ * Runtime entity state classes for mechanical/cyber chambers (Stages 17 through 20).
  */
 
 data class SawbladeState(
@@ -45,6 +45,8 @@ data class TiltingFloorState(
 
 data class MineHolderState(
     val blockRect: Stage1Data.PlatformRect,
+    var steppedOn: Boolean = false,
+    var shatterTimer: Float = 0f,
     var blockDestroyed: Boolean = false,
     var mineX: Float,
     var mineY: Float,
@@ -58,7 +60,8 @@ data class ElectricOrbProjectile(
     var y: Float,
     var vx: Float,
     var vy: Float,
-    val radius: Float = 15f
+    val radius: Float = 15f,
+    var life: Float = 6.5f
 )
 
 enum class CyberCoreAttackType {
@@ -70,8 +73,8 @@ data class CyberCoreBossState(
     var x: Float = World2StagesData.Stage20.CORE_X,
     var y: Float = World2StagesData.Stage20.CORE_Y,
     val size: Float = World2StagesData.Stage20.CORE_SIZE,
-    var hp: Int = World2StagesData.Stage20.CORE_MAX_HP,
-    val maxHp: Int = World2StagesData.Stage20.CORE_MAX_HP,
+    var hp: Int = 8,
+    val maxHp: Int = 8,
     var isDefeated: Boolean = false,
     var hitFlashTimer: Float = 0f,
     var attackTimer: Float = 1.0f,
@@ -81,7 +84,9 @@ data class CyberCoreBossState(
     var beamsWarning: Boolean = false,
     var beamsActive: Boolean = false,
     var gravityFlipTimer: Float = 0f,
-    var gravityFlipped: Boolean = false
+    var gravityFlipped: Boolean = false,
+    var overloadSwitchIdx: Int = 0,
+    var overloadCooldown: Float = 0f
 ) {
     val centerX: Float get() = x + size * 0.5f
     val centerY: Float get() = y + size * 0.5f

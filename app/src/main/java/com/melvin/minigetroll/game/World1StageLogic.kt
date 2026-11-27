@@ -4,241 +4,70 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Trap updates, boss AI, bullet interactions, and hazard/exit checks for World 1 Stages 4 through 10.
+ * Trap updates, no-shoot boss AI, and hazard/exit checks for Stages 9 and 10:
+ * - Stage 9: U-Turn Chamber (Stage1Data fake green bridge, falling 5GAL gallon, popup/pit spikes, color switches)
+ * - Stage 10: Gallon King Citadel (Boss defeated via Crown Stomp or rotating upper-catwalk Zap Switches)
  */
 internal object World1StageLogic {
 
-    fun updateBulletsForStages4To10(
-        engine: GameEngine,
-        b: Bullet,
-        solids: List<Stage1Data.PlatformRect>
-    ): Boolean {
-        // Real Save Box (Stages 4..9)
-        if (engine.currentStage in 4..9 &&
-            b.x + b.radius >= engine.saveBox.left && b.x - b.radius <= engine.saveBox.right &&
-            b.y + b.radius >= engine.saveBox.top && b.y - b.radius <= engine.saveBox.bottom
-        ) {
-            engine.activateSaveBox()
-            return true
-        }
-
-        // Stage 4 decoy "SAVE?" box explodes into spikes when shot
-        if (engine.currentStage == 4 &&
-            b.x + b.radius >= engine.fakeSaveBox.left && b.x - b.radius <= engine.fakeSaveBox.right &&
-            b.y + b.radius >= engine.fakeSaveBox.top && b.y - b.radius <= engine.fakeSaveBox.bottom
-        ) {
-            engine.triggerStage4FakeSaveExplosion()
-            engine.emitImpactSparks(b.x, b.y)
-            return true
-        }
-
-        // Stage 10 Gallon King Boss hit
-        if (engine.currentStage == 10 && !engine.boss.isDefeated) {
-            val boss = engine.boss
-            if (b.x + b.radius >= boss.left + 6f && b.x - b.radius <= boss.right - 6f &&
-                b.y + b.radius >= boss.top + 8f && b.y - b.radius <= boss.bottom
-            ) {
-                boss.hp = max(0, boss.hp - 1)
-                boss.hitFlashTimer = 0.09f
-                engine.emitImpactSparks(b.x, b.y)
-                if (boss.hp <= 0) {
-                    engine.onBossDefeated()
-                }
-                return true
-            }
-        }
-
-        // Check solid platforms
-        for (plat in solids) {
-            if (b.x + b.radius >= plat.left && b.x - b.radius <= plat.right &&
-                b.y + b.radius >= plat.top && b.y - b.radius <= plat.bottom
-            ) {
-                engine.emitImpactSparks(b.x, b.y)
-                return true
-            }
-        }
-
-        // Check stage-specific extra solid/gallon collisions
-        when (engine.currentStage) {
-            4 -> {
-                if (!engine.stage4Bridge.gone) {
-                    val r = engine.stage4Bridge.rect
-                    if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                        b.y + b.radius >= r.top && b.y - b.radius <= r.bottom
-                    ) {
-                        engine.emitImpactSparks(b.x, b.y)
-                        return true
-                    }
-                }
-            }
-            8 -> {
-                for (c in engine.stage8Crumbles) {
-                    if (!c.gone) {
-                        val r = c.rect
-                        if (b.x + b.radius >= r.left && b.x - b.radius <= r.right &&
-                            b.y + b.radius >= r.top && b.y - b.radius <= r.bottom
-                        ) {
-                            engine.emitImpactSparks(b.x, b.y)
-                            return true
-                        }
-                    }
-                }
-            }
-            10 -> {
-                for (f in engine.stage10Floors) {
-                    if (f.isSolid) {
-                        if (b.x + b.radius >= f.rect.left && b.x - b.radius <= f.rect.right &&
-                            b.y + b.radius >= f.currentTop && b.y - b.radius <= f.currentBottom
-                        ) {
-                            engine.emitImpactSparks(b.x, b.y)
-                            return true
-                        }
-                    }
-                }
-            }
-        }
-
-        return false
-    }
-
     fun updateTraps(engine: GameEngine, dt: Float) {
         when (engine.currentStage) {
-            4 -> updateStage4(engine, dt)
-            5 -> updateStage5(engine, dt)
-            6 -> updateStage6(engine, dt)
-            8 -> updateStage8(engine, dt)
             9 -> updateStage9(engine, dt)
             10 -> updateStage10(engine, dt)
         }
     }
 
-    private fun updateStage4(engine: GameEngine, dt: Float) {
-        // Periodic fast horizontal 5GAL water gallons at alternating jump heights
-        engine.stage4GallonTimer -= dt
-        if (engine.stage4GallonTimer <= 0f) {
-            engine.stage4GallonTimer = 1.35f
-            val yPos = if (engine.stage4GallonHighNext) {
-                World1StagesData.Stage4.GALLON_HIGH_Y
-            } else {
-                World1StagesData.Stage4.GALLON_LOW_Y
-            }
-            engine.stage4GallonHighNext = !engine.stage4GallonHighNext
-            engine.dynamicGallons.add(
-                DynamicGallon(
-                    x = Stage1Data.WORLD_WIDTH + 10f,
-                    y = yPos,
-                    vx = World1StagesData.Stage4.GALLON_SPEED_X,
-                    vy = 0f
-                )
-            )
-            engine.playTrapSound()
+    private fun updateStage9(engine: GameEngine, dt: Float) {
+        val fakeFloor = engine.fakeFloor
+        if (fakeFloor.triggered) {
+            fakeFloor.triggerTimer += dt
+            fakeFloor.vy = min(1300f, fakeFloor.vy + 2200f * dt)
+            fakeFloor.top += fakeFloor.vy * dt
+            fakeFloor.bottom += fakeFloor.vy * dt
+            fakeFloor.shakeOffset = if (fakeFloor.triggerTimer < 0.15f) {
+                (kotlin.math.sin(engine.worldTime * 90f)) * 3.5f
+            } else 0f
         }
-        updateDynamicGallons(engine, dt, floorY = null)
 
-        // Disappearing bridge countdown & respawn
-        val bridge = engine.stage4Bridge
-        if (bridge.steppedOn && !bridge.gone) {
-            bridge.timer += dt
-            if (bridge.timer >= 0.28f) {
-                bridge.gone = true
-                bridge.timer = 0f
+        val gallon = engine.flyingGallon
+        if (!gallon.triggered) {
+            if (engine.player.right > Stage1Data.GALLON_TRIGGER_LEFT &&
+                engine.player.left < Stage1Data.GALLON_TRIGGER_RIGHT &&
+                engine.player.bottom <= Stage1Data.GALLON_LAND_Y + 14f
+            ) {
+                gallon.triggered = true
+                gallon.vy = 290f
                 engine.playTrapSound()
             }
-        } else if (bridge.gone) {
-            bridge.timer += dt
-            if (bridge.timer >= 2.5f) {
-                bridge.gone = false
-                bridge.steppedOn = false
-                bridge.timer = 0f
+        } else if (!gallon.landed) {
+            gallon.vy = min(1600f, gallon.vy + 2650f * dt)
+            gallon.y += gallon.vy * dt
+            val landY = Stage1Data.GALLON_LAND_Y
+            if (gallon.bottom >= landY) {
+                gallon.y = landY - gallon.height
+                gallon.vy = 0f
+                gallon.landed = true
+                engine.triggerLightShake(0.10f)
+                engine.emitImpactSparks(gallon.left + gallon.width * 0.5f, landY)
             }
         }
-    }
+        if (gallon.wobbleTimer > 0f) {
+            gallon.wobbleTimer = max(0f, gallon.wobbleTimer - dt)
+        }
 
-    private fun updateStage5(engine: GameEngine, dt: Float) {
-        val s5 = World1StagesData.Stage5
-        if (!engine.stage5CeilingSpikeTriggered &&
-            engine.player.bottom > 480f &&
-            engine.player.left <= s5.CEILING_SPIKES_TRIGGER_X
+        val pop = engine.popupSpikes
+        if (!pop.triggered &&
+            engine.player.bottom > 520f &&
+            engine.player.right >= Stage1Data.POPUP_SPIKES_TRIGGER_X
         ) {
-            engine.stage5CeilingSpikeTriggered = true
+            pop.triggered = true
             engine.playTrapSound()
         }
-        if (engine.stage5CeilingSpikeTriggered && engine.stage5CeilingSpikeY < s5.CEILING_SPIKES_TARGET_Y) {
-            engine.stage5CeilingSpikeY = min(
-                s5.CEILING_SPIKES_TARGET_Y,
-                engine.stage5CeilingSpikeY + 950f * dt
+        if (pop.triggered && pop.currentHeight < Stage1Data.popupSpikesSpec.spikeHeight) {
+            pop.currentHeight = min(
+                Stage1Data.popupSpikesSpec.spikeHeight,
+                pop.currentHeight + 650f * dt
             )
-        }
-    }
-
-    private fun updateStage6(engine: GameEngine, dt: Float) {
-        if (engine.stage6FakeExitTriggered && engine.stage6FakeExitDropY < 260f) {
-            engine.stage6FakeExitDropVy = min(1400f, engine.stage6FakeExitDropVy + 2400f * dt)
-            engine.stage6FakeExitDropY += engine.stage6FakeExitDropVy * dt
-        }
-    }
-
-    private fun updateStage8(engine: GameEngine, dt: Float) {
-        // Crumbling tower platforms
-        for (c in engine.stage8Crumbles) {
-            if (c.steppedOn && !c.gone) {
-                c.timer += dt
-                if (c.timer >= World1StagesData.Stage8.CRUMBLE_DELAY) {
-                    c.gone = true
-                    c.respawnTimer = World1StagesData.Stage8.CRUMBLE_RESPAWN
-                    engine.emitImpactSparks((c.rect.left + c.rect.right) * 0.5f, c.rect.top)
-                    engine.playTrapSound()
-                }
-            } else if (c.gone) {
-                c.respawnTimer -= dt
-                if (c.respawnTimer <= 0f) {
-                    c.gone = false
-                    c.steppedOn = false
-                    c.timer = 0f
-                    c.respawnTimer = 0f
-                }
-            }
-        }
-
-        // Raining 5GAL water gallons from top
-        engine.stage8RainTimer -= dt
-        if (engine.stage8RainTimer <= 0f) {
-            engine.stage8RainTimer = 0.92f
-            val lanes = World1StagesData.Stage8.rainLanesX
-            val laneX = lanes[engine.stage8RainLaneIdx % lanes.size]
-            engine.stage8RainLaneIdx = (engine.stage8RainLaneIdx + 1) % lanes.size
-            engine.dynamicGallons.add(
-                DynamicGallon(
-                    x = laneX - Stage1Data.GALLON_WIDTH * 0.5f,
-                    y = -Stage1Data.GALLON_HEIGHT - 6f,
-                    vx = 0f,
-                    vy = 230f,
-                    gravity = 150f
-                )
-            )
-        }
-        updateDynamicGallons(engine, dt, floorY = null)
-    }
-
-    private fun updateStage9(engine: GameEngine, dt: Float) {
-        val period = 2.0f
-        for (laser in engine.stage9Lasers) {
-            laser.cycleTimer = (engine.worldTime + laser.spec.phaseOffset) % period
-            laser.isWarning = laser.cycleTimer in 0.85f..1.20f
-            laser.isActive = laser.cycleTimer >= 1.20f
-        }
-
-        val s9 = World1StagesData.Stage9
-        if (!engine.stage9WallActive &&
-            engine.player.bottom > 450f &&
-            engine.player.right >= s9.WALL_TRIGGER_X
-        ) {
-            engine.stage9WallActive = true
-            engine.stage9WallX = s9.WALL_START_X
-            engine.playTrapSound()
-        }
-        if (engine.stage9WallActive) {
-            engine.stage9WallX += s9.WALL_SPEED * dt
         }
     }
 
@@ -246,6 +75,9 @@ internal object World1StageLogic {
         val boss = engine.boss
         if (boss.hitFlashTimer > 0f) {
             boss.hitFlashTimer = max(0f, boss.hitFlashTimer - dt)
+        }
+        if (boss.zapCooldown > 0f) {
+            boss.zapCooldown = max(0f, boss.zapCooldown - dt)
         }
         if (boss.slamOffsetY > 0f) {
             boss.slamOffsetY = max(0f, boss.slamOffsetY - 65f * dt)
@@ -287,6 +119,30 @@ internal object World1StageLogic {
         }
 
         if (boss.isDefeated) return
+
+        // Upper-catwalk Zap Switch interaction
+        val p = engine.player
+        val switches = World1StagesData.Stage10.zapSwitches
+        val activeSwitch = switches[boss.zapSwitchIdx % switches.size]
+        if (boss.zapCooldown <= 0f &&
+            SpikeHitbox.rectsOverlap(
+                p.left, p.top, p.right, p.bottom,
+                activeSwitch.left, activeSwitch.top, activeSwitch.right, activeSwitch.bottom
+            )
+        ) {
+            boss.hp = max(0, boss.hp - 1)
+            boss.hitFlashTimer = 0.14f
+            boss.zapSwitchIdx = (boss.zapSwitchIdx + 1) % switches.size
+            boss.zapCooldown = 0.70f
+            engine.emitImpactSparks((activeSwitch.left + activeSwitch.right) * 0.5f, activeSwitch.top)
+            engine.emitImpactSparks(boss.left + boss.width * 0.5f, boss.top + boss.height * 0.35f)
+            engine.playSwitchUnlockSound()
+            engine.triggerLightShake(0.12f)
+            if (boss.hp <= 0) {
+                engine.onBossDefeated()
+                return
+            }
+        }
 
         // Boss AI attack cycle
         boss.attackTimer -= dt
@@ -368,8 +224,7 @@ internal object World1StageLogic {
             g.y += g.vy * dt
 
             if (g.bouncesOnFloor && floorY != null && g.bottom >= floorY) {
-                // Only bounce if over solid floor or boss pedestal/safe floor; Stage 10 droppable floors can let it pass if dropped!
-                val overSolid = engine.currentStage != 10 || isOverSolidStage10Floor(engine, (g.left + g.right) * 0.5f)
+                val overSolid = isOverSolidStage10Floor(engine, (g.left + g.right) * 0.5f)
                 if (overSolid && g.top < floorY) {
                     g.y = floorY - g.height
                     g.vy = -445f
@@ -404,167 +259,90 @@ internal object World1StageLogic {
         if (ChamberLogic.checkChamberHazards(engine)) return
 
         when (engine.currentStage) {
-            4 -> {
-                for (g in engine.dynamicGallons) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, g.left + 5f, g.top + 6f, g.right - 5f, g.bottom - 4f)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val fs = engine.fakeSaveBox
-                if (!fs.triggered) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, fs.left + 3f, fs.top + 3f, fs.right - 3f, fs.bottom - 2f)) {
-                        engine.triggerStage4FakeSaveExplosion()
-                        engine.triggerDeath()
-                        return
-                    }
-                } else {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, fs.left - 12f, fs.top - 10f, fs.right + 12f, fs.bottom + 4f)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val door = World1StagesData.Stage4.exitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
-                    engine.advanceToNextStage(5, "STAGE 4 CLEARED!  WELCOME TO STAGE 5")
-                }
-            }
-
-            5 -> {
-                val cs = World1StagesData.Stage5.conveyorSpikes
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, cs.left + 5f, cs.baseY - cs.spikeHeight + 6f, cs.right - 5f, cs.baseY)) {
-                    engine.triggerDeath()
-                    return
-                }
-                val dropSpec = World1StagesData.Stage5.droppingCeilingSpikes
-                val dropBaseY = engine.stage5CeilingSpikeY
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, dropSpec.left + 5f, dropBaseY, dropSpec.right - 5f, dropBaseY + dropSpec.spikeHeight - 6f)) {
-                    engine.triggerDeath()
-                    return
-                }
-                val door = World1StagesData.Stage5.exitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
-                    engine.advanceToNextStage(6, "STAGE 5 CLEARED!  WELCOME TO STAGE 6")
-                }
-            }
-
-            6 -> {
-                val s6 = World1StagesData.Stage6
-                for (strip in s6.pitSpikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val fPit = s6.fakeExitPitSpikes
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, fPit.left + 5f, fPit.baseY - fPit.spikeHeight + 6f, fPit.right - 5f, fPit.baseY)) {
-                    engine.triggerDeath()
-                    return
-                }
-                if (!engine.stage6FakeExitTriggered) {
-                    val fd = s6.fakeExitDoor
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, fd.left + 6f, fd.top + 6f, fd.right - 6f, fd.bottom)) {
-                        engine.stage6FakeExitTriggered = true
-                        engine.stage6FakeExitDropVy = 160f
-                        engine.playTrapSound()
-                    }
-                }
-                val realDoor = s6.realExitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, realDoor.left + 8f, realDoor.top + 8f, realDoor.right - 8f, realDoor.bottom)) {
-                    engine.advanceToNextStage(7, "STAGE 6 CLEARED!  WELCOME TO STAGE 7")
-                }
-            }
-
-            7 -> {
-                val s7 = World1StagesData.Stage7
-                for (strip in s7.floorSpikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                for (strip in s7.ceilingSpikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY, strip.right - 5f, strip.baseY + strip.spikeHeight - 6f)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val door = s7.exitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
-                    engine.advanceToNextStage(8, "STAGE 7 CLEARED!  WELCOME TO STAGE 8")
-                }
-            }
-
-            8 -> {
-                for (g in engine.dynamicGallons) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, g.left + 5f, g.top + 6f, g.right - 5f, g.bottom - 4f)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                val door = World1StagesData.Stage8.exitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
-                    engine.advanceToNextStage(9, "STAGE 8 CLEARED!  WELCOME TO STAGE 9")
-                }
-            }
-
             9 -> {
-                val s9 = World1StagesData.Stage9
-                for (laser in engine.stage9Lasers) {
-                    if (laser.isActive && rectsOverlap(pLeft, pTop, pRight, pBottom, laser.spec.x - 9f, laser.spec.top, laser.spec.x + 9f, laser.spec.bottom)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                for (strip in s9.sprintSpikes) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, strip.left + 5f, strip.baseY - strip.spikeHeight + 6f, strip.right - 5f, strip.baseY)) {
-                        engine.triggerDeath()
-                        return
-                    }
-                }
-                if (engine.stage9WallActive && pLeft < engine.stage9WallX + s9.WALL_WIDTH - 4f) {
+                val fg = engine.flyingGallon
+                if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, fg.left + 5f, fg.top + 6f, fg.right - 5f, fg.bottom - 4f)) {
                     engine.triggerDeath()
                     return
                 }
-                val door = s9.exitDoor
-                if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
+                if (engine.popupSpikes.currentHeight >= 8f) {
+                    val spec = Stage1Data.popupSpikesSpec
+                    if (SpikeHitbox.hitsDirectionalSpikes(
+                            pLeft, pTop, pRight, pBottom,
+                            spec.left, spec.baseY, spec.count, spec.spikeWidth, engine.popupSpikes.currentHeight, SpikeDir.UP
+                        )
+                    ) {
+                        engine.triggerDeath()
+                        return
+                    }
+                }
+                for (strip in Stage1Data.pitSpikes) {
+                    if (SpikeHitbox.hitsDirectionalSpikes(
+                            pLeft, pTop, pRight, pBottom,
+                            strip.left, strip.baseY, strip.count, strip.spikeWidth, strip.spikeHeight, SpikeDir.UP
+                        )
+                    ) {
+                        engine.triggerDeath()
+                        return
+                    }
+                }
+                val door = Stage1Data.exitDoor
+                if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
                     engine.advanceToNextStage(10, "STAGE 9 CLEARED!  BOSS: GALLON KING")
                 }
             }
 
             10 -> {
                 for (g in engine.dynamicGallons) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, g.left + 4f, g.top + 5f, g.right - 4f, g.bottom - 3f)) {
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, g.left + 4f, g.top + 5f, g.right - 4f, g.bottom - 3f)) {
                         engine.triggerDeath()
                         return
                     }
                 }
                 for (sw in engine.shockwaves) {
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, sw.left + 4f, sw.top + 4f, sw.right - 4f, sw.bottom)) {
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, sw.left + 4f, sw.top + 4f, sw.right - 4f, sw.bottom)) {
                         engine.triggerDeath()
                         return
                     }
                 }
-                if (!engine.boss.isDefeated) {
-                    val b = engine.boss
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, b.left + 12f, b.top + 14f, b.right - 8f, b.bottom)) {
+                val boss = engine.boss
+                if (!boss.isDefeated) {
+                    // Crown stomp check (no-shoot damage option)
+                    val crownStompHit = p.stompGraceTimer <= 0f && p.vy >= 0f &&
+                        SpikeHitbox.rectsOverlap(
+                            p.left, p.top, p.right, p.bottom,
+                            boss.left + 8f, boss.top - 22f, boss.right - 8f, boss.top + 50f
+                        )
+                    if (crownStompHit) {
+                        boss.hp = max(0, boss.hp - 1)
+                        boss.hitFlashTimer = 0.14f
+                        p.y = boss.top - p.height - 6f
+                        p.vy = -660f
+                        p.isGrounded = false
+                        p.jumpsRemaining = 2
+                        p.stompGraceTimer = 0.45f
+                        engine.emitImpactSparks(p.centerX, boss.top)
+                        engine.playSpringSound()
+                        engine.triggerLightShake(0.10f)
+                        if (boss.hp <= 0) {
+                            engine.onBossDefeated()
+                        }
+                        return
+                    }
+
+                    if (p.stompGraceTimer <= 0f &&
+                        SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, boss.left + 12f, boss.top + 18f, boss.right - 8f, boss.bottom)
+                    ) {
                         engine.triggerDeath()
                         return
                     }
                 } else {
                     val door = World1StagesData.Stage10.victoryExitDoor
-                    if (rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
+                    if (SpikeHitbox.rectsOverlap(pLeft, pTop, pRight, pBottom, door.left + 8f, door.top + 8f, door.right - 8f, door.bottom)) {
                         engine.advanceToNextStage(11, "WORLD 1 CLEARED!  WELCOME TO STAGE 11")
                     }
                 }
             }
         }
-    }
-
-    private fun rectsOverlap(
-        l1: Float, t1: Float, r1: Float, b1: Float,
-        l2: Float, t2: Float, r2: Float, b2: Float
-    ): Boolean {
-        return l1 < r2 && r1 > l2 && t1 < b2 && b1 > t2
     }
 }

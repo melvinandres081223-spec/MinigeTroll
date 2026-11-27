@@ -29,6 +29,7 @@ import com.melvin.minigetroll.controls.ControlPreferences
 import com.melvin.minigetroll.controls.StageProgress
 import com.melvin.minigetroll.controls.StageProgressPreferences
 import com.melvin.minigetroll.game.BackgroundTheme
+import com.melvin.minigetroll.game.GamePhase
 import com.melvin.minigetroll.game.GameSurfaceView
 import com.melvin.minigetroll.game.World1StagesData
 import com.melvin.minigetroll.game.World2StagesData
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var rootLayout: FrameLayout
     private lateinit var gameSurfaceView: GameSurfaceView
     private lateinit var topHudBar: LinearLayout
+    private lateinit var backToHubButton: Button
     private lateinit var stageBadgeTextView: TextView
     private lateinit var deathsTextView: TextView
 
@@ -94,12 +96,20 @@ class MainActivity : Activity() {
                 override fun onStageUpdated(currentStage: Int, unlockedStage: Int) {
                     stageProgress = StageProgress(unlockedStage = unlockedStage, currentStage = currentStage)
                     stagePrefs.save(unlockedStage, currentStage)
-                    stageBadgeTextView.text = "STAGE $currentStage"
+                    val inHub = gameSurfaceView.getPhase() == GamePhase.HUB
+                    stageBadgeTextView.text = if (inHub) "STAGE HUB" else "STAGE $currentStage"
+                    backToHubButton.visibility = if (inHub) View.GONE else View.VISIBLE
                     syncStageSelectorButtons()
                 }
 
                 override fun onThemeUpdated(theme: BackgroundTheme) {
                     updateCycleThemeLabel(theme)
+                }
+
+                override fun onPhaseChanged(phase: GamePhase) {
+                    val inHub = phase == GamePhase.HUB
+                    backToHubButton.visibility = if (inHub) View.GONE else View.VISIBLE
+                    stageBadgeTextView.text = if (inHub) "STAGE HUB" else "STAGE ${stageProgress.currentStage}"
                 }
             }
         }
@@ -181,8 +191,27 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(8), dp(12), dp(4))
         }
 
+        backToHubButton = Button(this).apply {
+            text = "◀ BACK"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            isAllCaps = false
+            background = pillDrawable("#CC1E222D", "#E2E8F0")
+            minimumWidth = dp(48)
+            minimumHeight = dp(48)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            contentDescription = "Back to Stage Hub"
+            tag = "back_to_hub_button"
+            visibility = View.GONE
+            setOnClickListener {
+                gameSurfaceView.openHub()
+                gameSurfaceView.requestFocus()
+            }
+        }
+
         stageBadgeTextView = TextView(this).apply {
-            text = "STAGE ${stageProgress.currentStage}"
+            text = "STAGE HUB"
             setTextColor(Color.parseColor("#38BDF8"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
@@ -246,6 +275,10 @@ class MainActivity : Activity() {
             setOnClickListener { openSettings() }
         }
 
+        bar.addView(backToHubButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(48)
+        ).apply { marginEnd = dp(10) })
         bar.addView(stageBadgeTextView)
         bar.addView(deathsTextView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -479,7 +512,7 @@ class MainActivity : Activity() {
         ).apply { bottomMargin = dp(10) })
 
         val gamepadHint = TextView(this).apply {
-            text = "Gamepad: D-Pad/L-Stick Move • A/Cross Jump • X/Square Shoot • Start/Select Retry"
+            text = "Gamepad: D-Pad/L-Stick Move • A/Cross Jump • Start/Select Retry"
             setTextColor(Color.parseColor("#94A3B8"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)

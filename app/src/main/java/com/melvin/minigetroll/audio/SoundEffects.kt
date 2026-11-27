@@ -38,14 +38,14 @@ class SoundEffects(initialMuted: Boolean = false) {
         playTone(ToneGenerator.TONE_DTMF_D, 65)
     }
 
-    fun playShoot() {
-        if (isMuted) return
-        playTone(ToneGenerator.TONE_PROP_ACK, 38)
-    }
-
     fun playTrapTrigger() {
         if (isMuted) return
         playTone(ToneGenerator.TONE_PROP_BEEP, 45)
+    }
+
+    fun playPortalWarp() {
+        if (isMuted) return
+        playTone(ToneGenerator.TONE_DTMF_0, 75)
     }
 
     fun playSave() {

@@ -232,20 +232,25 @@ object World1StagesData {
         const val BOSS_Y = 280f
         const val BOSS_WIDTH = 190f
         const val BOSS_HEIGHT = 300f
-        const val BOSS_MAX_HP = 30
+        const val BOSS_MAX_HP = 6
+        val zapSwitches = listOf(
+            PlatformRect(112f, 415f, 164f, 445f),
+            PlatformRect(460f, 285f, 512f, 315f),
+            PlatformRect(748f, 405f, 800f, 435f)
+        )
         val victoryExitDoor = PlatformRect(1140f, 480f, 1204f, 580f)
     }
 
     val stageNames = mapOf(
-        1 to "U-TURN CHAMBER",
-        2 to "SLAM & BACKTRACK",
-        3 to "GRAVITY WRAP",
-        4 to "SHIFTING VAULT",
-        5 to "CONVEYOR MAZE",
-        6 to "INVISIBLE TOWER",
-        7 to "GRAVITY SWITCHBACK",
-        8 to "CRUMBLING WRAP",
-        9 to "LASER LOCKDOWN",
+        1 to "SHIFTING SLABS",
+        2 to "SPIKE WAVES",
+        3 to "CHASING WALL",
+        4 to "LETHAL COINS",
+        5 to "REVERSE ISLANDS",
+        6 to "SHIFTING SPRINGS",
+        7 to "PORTAL MAZE",
+        8 to "DEVIL FINALE",
+        9 to "U-TURN CHAMBER",
         10 to "GALLON KING CITADEL"
     )
 }

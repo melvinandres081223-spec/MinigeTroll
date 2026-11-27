@@ -1,9 +1,23 @@
 package com.melvin.minigetroll.game
 
 enum class GamePhase {
+    HUB,
     PLAYING,
     GAME_OVER,
     STAGE_CLEARED
+}
+
+enum class RespawnAnimPhase {
+    NONE,
+    VANISHING,
+    APPEARING
+}
+
+enum class PortalTransitionPhase {
+    NONE,
+    VANISHING,
+    GLIDING,
+    APPEARING
 }
 
 enum class SlamPhase {
@@ -37,10 +51,11 @@ data class PlayerState(
     var jumpsRemaining: Int = 2,
     var coyoteTimer: Float = 0f,
     var jumpBufferTimer: Float = 0f,
-    var shootCooldown: Float = 0f,
-    var muzzleFlashTimer: Float = 0f,
     var walkAnimTimer: Float = 0f,
-    var isAlive: Boolean = true
+    var isAlive: Boolean = true,
+    var respawnPhase: RespawnAnimPhase = RespawnAnimPhase.NONE,
+    var respawnTimer: Float = 0f,
+    var stompGraceTimer: Float = 0f
 ) {
     val left: Float get() = x
     val top: Float get() = y
@@ -48,15 +63,34 @@ data class PlayerState(
     val bottom: Float get() = y + height
     val centerX: Float get() = x + width * 0.5f
     val centerY: Float get() = y + height * 0.5f
+
+    val visualScale: Float
+        get() = when (respawnPhase) {
+            RespawnAnimPhase.VANISHING -> (respawnTimer / 0.25f).coerceIn(0f, 1f)
+            RespawnAnimPhase.APPEARING -> (1f - respawnTimer / 0.25f).coerceIn(0.08f, 1f)
+            RespawnAnimPhase.NONE -> 1f
+        }
 }
 
-data class Bullet(
-    var x: Float,
-    var y: Float,
-    val vx: Float,
-    val radius: Float = 5.5f,
-    var active: Boolean = true
-)
+data class PortalTransitionState(
+    var phase: PortalTransitionPhase = PortalTransitionPhase.NONE,
+    var timer: Float = 0f,
+    var startX: Float = 0f,
+    var startY: Float = 0f,
+    var targetX: Float = 0f,
+    var targetY: Float = 0f,
+    var exitVy: Float = 0f,
+    var isTrollReset: Boolean = false
+) {
+    val isActive: Boolean get() = phase != PortalTransitionPhase.NONE
+    val visualScale: Float
+        get() = when (phase) {
+            PortalTransitionPhase.VANISHING -> (timer / 0.25f).coerceIn(0.05f, 1f)
+            PortalTransitionPhase.GLIDING -> 0.45f
+            PortalTransitionPhase.APPEARING -> (1f - timer / 0.25f).coerceIn(0.05f, 1f)
+            PortalTransitionPhase.NONE -> 1f
+        }
+}
 
 data class BloodParticle(
     var x: Float,
@@ -103,7 +137,7 @@ data class SaveBoxState(
     val bottom: Float get() = y + size
 }
 
-// Stage 1 traps
+// IWBTG shared trap states
 data class FakeFloorState(
     var left: Float = Stage1Data.fakeFloorInitial.left,
     var top: Float = Stage1Data.fakeFloorInitial.top,
@@ -136,7 +170,6 @@ data class PopupSpikesState(
     var currentHeight: Float = 0f
 )
 
-// Stage 2 traps
 data class MovingSpikesState(
     var x: Float = Stage2Data.MOVING_SPIKES_MIN_X,
     var vx: Float = Stage2Data.MOVING_SPIKES_SPEED,
@@ -182,7 +215,6 @@ data class MovingDoorState(
     val pitCoverVisible: Boolean get() = pitCoverTop < Stage1Data.WORLD_HEIGHT + 40f
 }
 
-// Stage 3 & Stage 6 shared entities
 data class InvisibleBlockState(
     val rect: Stage1Data.PlatformRect,
     var revealTimer: Float = 0f
@@ -215,7 +247,6 @@ data class AmbushGallonState(
     val bottom: Float get() = y + height
 }
 
-// Stage 4..10 dynamic entities
 data class DynamicGallon(
     var x: Float,
     var y: Float,
@@ -283,13 +314,15 @@ data class BossState(
     var y: Float = World1StagesData.Stage10.BOSS_Y,
     val width: Float = World1StagesData.Stage10.BOSS_WIDTH,
     val height: Float = World1StagesData.Stage10.BOSS_HEIGHT,
-    var hp: Int = World1StagesData.Stage10.BOSS_MAX_HP,
-    val maxHp: Int = World1StagesData.Stage10.BOSS_MAX_HP,
+    var hp: Int = 6,
+    val maxHp: Int = 6,
     var isDefeated: Boolean = false,
     var hitFlashTimer: Float = 0f,
     var attackTimer: Float = 1.2f,
     var attackIndex: Int = 0,
-    var slamOffsetY: Float = 0f
+    var slamOffsetY: Float = 0f,
+    var zapSwitchIdx: Int = 0,
+    var zapCooldown: Float = 0f
 ) {
     val left: Float get() = x
     val top: Float get() = y + slamOffsetY
