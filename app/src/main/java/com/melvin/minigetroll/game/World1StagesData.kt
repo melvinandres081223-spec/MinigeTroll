@@ -217,16 +217,16 @@ object World1StagesData {
     object Stage10 {
         const val START_X = 70f
         const val START_Y = 536f
-        val leftSafeFloor = PlatformRect(24f, 580f, 300f, 680f)
+        val leftSafeFloor = PlatformRect(24f, 580f, 335f, 680f)
         val bossPedestal = PlatformRect(870f, 580f, 1256f, 680f)
         val upperPlatforms = listOf(
-            PlatformRect(45f, 445f, 230f, 477f), // Left dodge balcony
-            PlatformRect(330f, 315f, 640f, 347f), // Center high catwalk
+            PlatformRect(45f, 455f, 225f, 487f), // Left dodge balcony (125px up, 110px open right)
+            PlatformRect(340f, 330f, 630f, 362f), // Center high catwalk (125px up, 115px gap)
             PlatformRect(700f, 435f, 845f, 467f) // Right sniper perch
         )
         val droppableFloors = listOf(
-            PlatformRect(310f, 580f, 580f, 680f),
-            PlatformRect(590f, 580f, 860f, 680f)
+            PlatformRect(345f, 580f, 595f, 680f),
+            PlatformRect(605f, 580f, 860f, 680f)
         )
         const val BOSS_X = 955f
         const val BOSS_Y = 280f
@@ -234,8 +234,8 @@ object World1StagesData {
         const val BOSS_HEIGHT = 300f
         const val BOSS_MAX_HP = 6
         val zapSwitches = listOf(
-            PlatformRect(112f, 415f, 164f, 445f),
-            PlatformRect(460f, 285f, 512f, 315f),
+            PlatformRect(112f, 425f, 164f, 455f),
+            PlatformRect(460f, 300f, 512f, 330f),
             PlatformRect(748f, 405f, 800f, 435f)
         )
         val victoryExitDoor = PlatformRect(1140f, 480f, 1204f, 580f)

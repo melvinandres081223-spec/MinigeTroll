@@ -20,7 +20,7 @@ object Stage3Data {
         // Vertical dividing wall blocking direct jump to EXIT (forces screen-wrap route)
         Stage1Data.PlatformRect(left = 1035f, top = 72f, right = 1070f, bottom = 410f, kind = Stage1Data.PlatformKind.WALL),
         // Lower-right catch alcove after wrapping through the pit
-        Stage1Data.PlatformRect(left = 995f, top = 580f, right = 1256f, bottom = 630f),
+        Stage1Data.PlatformRect(left = 965f, top = 580f, right = 1256f, bottom = 630f),
         // Step-up climbing ledges to the EXIT alcove
         Stage1Data.PlatformRect(left = 1175f, top = 455f, right = 1256f, bottom = 488f),
         Stage1Data.PlatformRect(left = 1070f, top = 340f, right = 1165f, bottom = 374f)

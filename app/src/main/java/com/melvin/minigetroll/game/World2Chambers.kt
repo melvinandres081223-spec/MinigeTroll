@@ -177,14 +177,14 @@ internal object World2Chambers {
 
         17 -> ChamberConfig(
             wrapShafts = listOf(
-                WrapShaftSpec(minX = 24f, maxX = 235f, warpVy = 550f)
+                WrapShaftSpec(minX = 24f, maxX = 250f, warpVy = 550f)
             ),
             wallSigns = listOf(
                 WallSignSpec(175f, 250f, "HERE", ArrowDir.DOWN)
             ),
             staticSpikes = listOf(
                 StaticSpikeSpec(left = 40f, baseY = 430f, count = 2, spikeWidth = 24f, spikeHeight = 32f),
-                StaticSpikeSpec(left = 168f, baseY = 270f, count = 2, spikeWidth = 24f, spikeHeight = 32f)
+                StaticSpikeSpec(left = 145f, baseY = 270f, count = 2, spikeWidth = 24f, spikeHeight = 32f)
             ),
             rotatingWalls = listOf(
                 RotatingWallSpec(
@@ -201,18 +201,18 @@ internal object World2Chambers {
                 ColorGateSpec("s18_gate", PlatformRect(1062f, 480f, 1094f, 590f), PuzzleColor.GREEN)
             ),
             colorSwitches = listOf(
-                ColorSwitchSpec("s18_bait", PlatformRect(920f, 211f, 960f, 245f), PuzzleColor.GREEN, isBait = true),
-                ColorSwitchSpec("s18_real", PlatformRect(1050f, 211f, 1090f, 245f), PuzzleColor.YELLOW, unlocksGateId = "s18_gate", isBait = false)
+                ColorSwitchSpec("s18_bait", PlatformRect(920f, 231f, 960f, 265f), PuzzleColor.GREEN, isBait = true),
+                ColorSwitchSpec("s18_real", PlatformRect(1040f, 231f, 1080f, 265f), PuzzleColor.YELLOW, unlocksGateId = "s18_gate", isBait = false)
             ),
             fakeM9Saves = listOf(
-                FakeM9SaveSpec(x = 295f, y = 418f)
+                FakeM9SaveSpec(x = 325f, y = 428f)
             ),
             killerTrees = listOf(
                 KillerTreeSpec(
-                    x = 1125f,
-                    baseY = 245f,
+                    x = 1105f,
+                    baseY = 265f,
                     behavior = TreeBetrayalType.APPLE_RING_DROP,
-                    triggerZone = PlatformRect(1070f, 145f, 1170f, 250f),
+                    triggerZone = PlatformRect(1055f, 165f, 1130f, 270f),
                     appleCount = 6,
                     isFloating = true
                 )

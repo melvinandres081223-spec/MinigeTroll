@@ -47,14 +47,14 @@ object Stage1Data {
         PlatformRect(left = 480f, top = 600f, right = 740f, bottom = 680f),
         // Lower-right exit corridor floor
         PlatformRect(left = 830f, top = 600f, right = 1256f, bottom = 680f),
-        // Stepping ledge 1 (105px up from lower floor)
-        PlatformRect(left = 620f, top = 495f, right = 760f, bottom = 528f),
+        // Stepping ledge 1 (105px up from lower floor, 100px open right of upper balcony)
+        PlatformRect(left = 660f, top = 495f, right = 810f, bottom = 528f),
         // Stepping ledge 2 (80px up from Step 1, 65px below upper story)
-        PlatformRect(left = 790f, top = 415f, right = 930f, bottom = 448f),
+        PlatformRect(left = 820f, top = 415f, right = 950f, bottom = 448f),
         // Optional upper-right "HERE" trap ledge (152px / 3.8x clearance above lower floor)
         PlatformRect(left = 1010f, top = 415f, right = 1230f, bottom = 448f, kind = PlatformKind.CEILING),
         // Upper story balcony (U-turn corridor leading left to paired switches)
-        PlatformRect(left = 24f, top = 350f, right = 760f, bottom = 386f)
+        PlatformRect(left = 24f, top = 350f, right = 710f, bottom = 386f)
     )
 
     // Trap 1: Normal-looking green bridge platform that suddenly falls when stepped on

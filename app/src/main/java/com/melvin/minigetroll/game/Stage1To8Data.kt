@@ -21,27 +21,27 @@ object Stage1To8Data {
 
     // ==================== LEVEL SELECT DOOR HUB ====================
     object Hub {
-        const val START_X = 694f
-        const val START_Y = 580f
+        const val START_X = 690f
+        const val START_Y = 590f
         val solids = listOf(
             PlatformRect(0f, 0f, 24f, 720f, PlatformKind.WALL),
             PlatformRect(1256f, 0f, 1280f, 720f, PlatformKind.WALL),
             PlatformRect(0f, 0f, 1280f, 78f, PlatformKind.CEILING),
-            PlatformRect(24f, 620f, 1256f, 720f),
-            PlatformRect(64f, 415f, 1216f, 445f),
-            PlatformRect(64f, 225f, 1216f, 255f)
+            PlatformRect(24f, 630f, 1256f, 720f),
+            PlatformRect(135f, 465f, 1145f, 495f),
+            PlatformRect(245f, 300f, 1035f, 330f)
         )
 
         fun doorRectForStage(stage: Int): PlatformRect {
             val col = (stage - 1) % 7
             val row = (stage - 1) / 7
-            val spacingX = 160f
-            val startX = 122f
+            val spacingX = if (row == 0) 116f else 148f
+            val startX = if (row == 0) 264f else 160f
             val left = startX + col * spacingX
             val bottom = when (row) {
-                0 -> 225f
-                1 -> 415f
-                else -> 620f
+                0 -> 300f
+                1 -> 465f
+                else -> 630f
             }
             return PlatformRect(left, bottom - 84f, left + 56f, bottom)
         }
@@ -56,15 +56,15 @@ object Stage1To8Data {
             PlatformRect(1256f, 0f, 1280f, 720f, PlatformKind.WALL),
             PlatformRect(0f, 0f, 1280f, 130f, PlatformKind.CEILING),
             PlatformRect(24f, 540f, 280f, 720f),
-            PlatformRect(600f, 540f, 750f, 720f),
-            PlatformRect(1040f, 540f, 1256f, 720f)
+            PlatformRect(540f, 540f, 750f, 720f),
+            PlatformRect(990f, 540f, 1256f, 720f)
         )
-        val slab1Init = PlatformRect(280f, 540f, 520f, 720f)
-        const val SLAB1_SHIFT_X = 135f
+        val slab1Init = PlatformRect(280f, 540f, 500f, 720f)
+        const val SLAB1_SHIFT_X = 100f
         const val SLAB1_TRIGGER_X = 295f
 
-        val slab2Init = PlatformRect(750f, 540f, 990f, 720f)
-        const val SLAB2_SHIFT_X = -140f
+        val slab2Init = PlatformRect(750f, 540f, 960f, 720f)
+        const val SLAB2_SHIFT_X = -110f
         const val SLAB2_TRIGGER_X = 740f
 
         val exitDoor = PlatformRect(1140f, 440f, 1204f, 540f)

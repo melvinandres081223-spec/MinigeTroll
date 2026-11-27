@@ -448,4 +448,108 @@ class GameEngineTest {
         assertEquals(3, engine.deathCount)
         assertNotEquals("Theme should randomize on every 3rd death", themeBeforeThirdDeath, engine.currentTheme)
     }
+
+    @Test
+    fun `jump upgrade air control speed and 120ms coyote time work accurately`() {
+        assertEquals(-680f, GameEngine.JUMP_VELOCITY, 0.01f)
+        assertEquals(310f, GameEngine.MOVE_SPEED, 0.01f)
+        assertEquals(341f, GameEngine.AIR_MOVE_SPEED, 0.01f)
+        assertEquals(0.120f, GameEngine.COYOTE_TIME, 0.001f)
+
+        val engine = GameEngine(initialStage = 10, initialPhase = GamePhase.PLAYING)
+        // Place player right at the right edge of Stage 10 upperPlatforms[0] (x=45..225, top=455) into open air
+        engine.player.x = 222f
+        engine.player.y = 455f - engine.player.height
+        engine.player.isGrounded = true
+
+        // Walk off ledge for 6 frames (100ms < 120ms coyote window)
+        repeat(6) {
+            engine.update(dt, InputSnapshot(moveRight = true))
+        }
+        assertFalse("Player should be airborne after walking off edge", engine.player.isGrounded)
+        assertTrue("Coyote timer should remain positive within 120ms", engine.player.coyoteTimer > 0f)
+
+        // Pressing jump inside 120ms coyote window must still trigger a full single jump
+        val xBeforeJump = engine.player.x
+        engine.update(dt, InputSnapshot(moveRight = true, jumpHeld = true, jumpJustPressed = true))
+        assertEquals(1, engine.player.jumpsRemaining)
+        assertTrue("Coyote jump must impart full JUMP_VELOCITY", engine.player.vy < -620f)
+        assertEquals(
+            "Airborne movement must use +10% AIR_MOVE_SPEED",
+            GameEngine.AIR_MOVE_SPEED * dt,
+            engine.player.x - xBeforeJump,
+            0.25f
+        )
+    }
+
+    @Test
+    fun `corner forgiveness snaps player onto platform when feet clip top 6px while jumping upward`() {
+        val engine = GameEngine(initialStage = 1, initialPhase = GamePhase.PLAYING)
+        // Stage 1 middle fixed slab starts at left=540f, top=540f
+        engine.player.x = 540f - engine.player.width - 1f
+        engine.player.y = 540f - engine.player.height + 5f // 5px clip into top edge (<= 6px)
+        engine.player.vy = -220f
+        engine.player.isGrounded = false
+
+        engine.update(dt, InputSnapshot(moveRight = true))
+
+        assertTrue("Corner forgiveness should snap player onto platform surface", engine.player.isGrounded)
+        assertEquals(540f - engine.player.height, engine.player.y, 0.5f)
+        assertEquals(2, engine.player.jumpsRemaining)
+        assertTrue("Player should advance onto the ledge instead of being blocked", engine.player.right > 540f)
+    }
+
+    @Test
+    fun `all updated stages maintain reachable gaps and at least 96px overhang clearance`() {
+        val minClearance = Stage1Data.PLAYER_WIDTH * 3f // 96px
+
+        // Hub tiers: 165px vertical step (<= 75% of 235px double jump), side clearance >= 96px
+        val hubLower = Stage1To8Data.Hub.solids[3]
+        val hubMid = Stage1To8Data.Hub.solids[4]
+        val hubTop = Stage1To8Data.Hub.solids[5]
+        assertTrue(hubLower.top - hubMid.top <= 176f)
+        assertTrue(hubMid.top - hubTop.top <= 176f)
+        assertTrue(hubMid.left - hubLower.left >= minClearance)
+        assertTrue(hubTop.left - hubMid.left >= minClearance)
+
+        // Stage 1 gap sizes even if shifting slabs vanish stay <= 279px (75% of double jump distance)
+        val s1Fixed = Stage1To8Data.Stage1.fixedSolids
+        assertTrue(s1Fixed[4].left - s1Fixed[3].right <= 279f)
+        assertTrue(s1Fixed[5].left - s1Fixed[4].right <= 279f)
+
+        // Stage 9 (Stage1Data): stepping ledges clear upper balcony overhang by >= 96px
+        val s9Step1 = Stage1Data.solidPlatforms[3]
+        val s9Upper = Stage1Data.solidPlatforms[6]
+        assertTrue(s9Step1.right - s9Upper.right >= minClearance)
+
+        // Stage 10 (Gallon King): left dodge balcony leaves >= 96px open right of leftSafeFloor
+        val s10Safe = World1StagesData.Stage10.leftSafeFloor
+        val s10LeftBalcony = World1StagesData.Stage10.upperPlatforms[0]
+        assertTrue(s10Safe.right - s10LeftBalcony.right >= minClearance)
+
+        // Stage 16 (Stage15 Glitch U-Turn): climb step clears upper-left balcony by >= 96px
+        val s16Climb = World2StagesData.Stage15.solids[1]
+        val s16Upper = World2StagesData.Stage15.solids[2]
+        assertTrue(s16Climb.right - s16Upper.right >= minClearance)
+
+        // Stage 17 (Stage16 Crusher Shaft): lower-right climb step has open sky above (zero overhang)
+        val s17Climb = World2StagesData.Stage16.solids[3]
+        val s17UpperRight = World2StagesData.Stage16.solids[4]
+        assertTrue(
+            "Stage 17 upper-right balcony must clear climb step with >= 96px open sky",
+            s17Climb.left >= s17UpperRight.right && (s17Climb.top - s17UpperRight.top) <= 140f
+        )
+
+        // Stage 18 (Stage17 Zero-G): right drop shaft >= 96px
+        val s18Top = World2StagesData.Stage17.solids[3]
+        assertTrue(Stage1Data.WORLD_WIDTH - 24f - s18Top.right >= minClearance)
+
+        // Stage 20 (Cyber Core): both dodge tiers leave >= 96px open overhang clearance
+        val s20LeftMid = World2StagesData.Stage20.solids[2]
+        val s20LeftTop = World2StagesData.Stage20.solids[3]
+        val s20CenterTop = World2StagesData.Stage20.solids[4]
+        val s20CenterMid = World2StagesData.Stage20.solids[5]
+        assertTrue(s20LeftMid.right - s20LeftTop.right >= minClearance)
+        assertTrue(s20CenterMid.right - s20CenterTop.right >= minClearance)
+    }
 }

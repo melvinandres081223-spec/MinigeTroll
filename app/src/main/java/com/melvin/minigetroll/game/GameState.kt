@@ -719,7 +719,6 @@ class GameEngine(
         }
         val moveDir = if (isControlsReversed) -rawMoveDir else rawMoveDir
 
-        player.vx = moveDir * MOVE_SPEED
         if (moveDir > 0f) player.facingRight = true
         else if (moveDir < 0f) player.facingRight = false
 
@@ -798,25 +797,34 @@ class GameEngine(
             }
         }
 
+        // Apply ground speed or +10% horizontal air-control speed
+        val currentMoveSpeed = if (player.isGrounded) MOVE_SPEED else AIR_MOVE_SPEED
+        player.vx = moveDir * currentMoveSpeed
+
         // Horizontal movement (including Stage 13 conveyor push when grounded)
         val effectiveVx = player.vx + if (player.isGrounded) activeConveyorPush else 0f
         player.x += effectiveVx * dt
         player.x = player.x.coerceIn(0f, Stage1Data.WORLD_WIDTH - player.width)
 
+        var cornerSnapped = false
         val solids = currentSolidPlatforms()
         for (plat in solids) {
-            resolveHorizontalRect(plat.left, plat.top, plat.right, plat.bottom, effectiveVx)
+            if (tryCornerForgivenessOrResolveHorizontal(plat.left, plat.top, plat.right, plat.bottom, effectiveVx, plat.kind, solids)) {
+                cornerSnapped = true
+            }
         }
 
         if (phase == GamePhase.PLAYING) {
-            resolveExtraHorizontalCollisions(effectiveVx)
+            if (resolveExtraHorizontalCollisions(effectiveVx, solids)) {
+                cornerSnapped = true
+            }
         }
 
         // Vertical movement
         val prevBottom = player.bottom
         val prevTop = player.top
         player.y += player.vy * dt
-        player.isGrounded = false
+        player.isGrounded = cornerSnapped
         activeConveyorPush = 0f
 
         for (plat in solids) {
@@ -850,6 +858,49 @@ class GameEngine(
         }
     }
 
+    private fun tryCornerForgivenessOrResolveHorizontal(
+        l: Float,
+        t: Float,
+        r: Float,
+        b: Float,
+        effectiveVx: Float,
+        kind: Stage1Data.PlatformKind,
+        solids: List<Stage1Data.PlatformRect>
+    ): Boolean {
+        if (!rectsOverlap(player.left, player.top, player.right, player.bottom, l, t, r, b)) return false
+
+        // Corner Forgiveness (ledge-nudge): if feet clip top 6px of a walkable side edge while jumping upward,
+        // smoothly snap onto the platform surface instead of blocking the jump.
+        val clipDepth = player.bottom - t
+        if (!player.isGrounded &&
+            player.vy < 0f &&
+            kind != Stage1Data.PlatformKind.CEILING &&
+            t >= 40f &&
+            clipDepth > 0f &&
+            clipDepth <= CORNER_FORGIVENESS_PX
+        ) {
+            val snapY = t - player.height
+            val spaceClear = solids.none { other ->
+                !(other.left == l && other.top == t && other.right == r && other.bottom == b) &&
+                    rectsOverlap(player.left + 1f, snapY + 1f, player.right - 1f, t - 1f, other.left, other.top, other.right, other.bottom)
+            }
+            if (spaceClear) {
+                player.y = snapY
+                player.vy = 0f
+                player.isGrounded = true
+                player.jumpsRemaining = 2
+                return true
+            }
+        }
+
+        if (effectiveVx > 0f) {
+            player.x = l - player.width
+        } else if (effectiveVx < 0f) {
+            player.x = r
+        }
+        return false
+    }
+
     private fun resolveHorizontalRect(l: Float, t: Float, r: Float, b: Float, effectiveVx: Float): Boolean {
         if (!rectsOverlap(player.left, player.top, player.right, player.bottom, l, t, r, b)) return false
         if (effectiveVx > 0f) {
@@ -860,8 +911,9 @@ class GameEngine(
         return true
     }
 
-    private fun resolveExtraHorizontalCollisions(effectiveVx: Float) {
-        if (currentStage in 1..8) return
+    private fun resolveExtraHorizontalCollisions(effectiveVx: Float, solids: List<Stage1Data.PlatformRect>): Boolean {
+        if (currentStage in 1..8) return false
+        var cornerSnapped = false
 
         for (gate in colorGates) {
             if (!gate.unlocked) {
@@ -873,20 +925,27 @@ class GameEngine(
             10 -> {
                 for (f in stage10Floors) {
                     if (f.isSolid) {
-                        resolveHorizontalRect(f.rect.left, f.currentTop, f.rect.right, f.currentBottom, effectiveVx)
+                        if (tryCornerForgivenessOrResolveHorizontal(f.rect.left, f.currentTop, f.rect.right, f.currentBottom, effectiveVx, f.rect.kind, solids)) {
+                            cornerSnapped = true
+                        }
                     }
                 }
             }
             11, 14 -> {
                 for (inv in currentInvisibleBlocks()) {
                     val r = inv.rect
-                    if (resolveHorizontalRect(r.left, r.top, r.right, r.bottom, effectiveVx)) {
+                    if (rectsOverlap(player.left, player.top, player.right, player.bottom, r.left, r.top, r.right, r.bottom)) {
                         inv.revealTimer = 0.75f
+                        if (tryCornerForgivenessOrResolveHorizontal(r.left, r.top, r.right, r.bottom, effectiveVx, r.kind, solids)) {
+                            cornerSnapped = true
+                        }
                     }
                 }
                 if (currentStage == 14 && stage6FakeExitDropY < 180f) {
                     val f = World1StagesData.Stage6.fakeExitFloor
-                    resolveHorizontalRect(f.left, f.top + stage6FakeExitDropY, f.right, f.bottom + stage6FakeExitDropY, effectiveVx)
+                    if (tryCornerForgivenessOrResolveHorizontal(f.left, f.top + stage6FakeExitDropY, f.right, f.bottom + stage6FakeExitDropY, effectiveVx, f.kind, solids)) {
+                        cornerSnapped = true
+                    }
                 }
             }
             12 -> {
@@ -897,24 +956,31 @@ class GameEngine(
             13 -> {
                 for (conv in World1StagesData.Stage5.conveyors) {
                     val r = conv.rect
-                    resolveHorizontalRect(r.left, r.top, r.right, r.bottom, effectiveVx)
+                    if (tryCornerForgivenessOrResolveHorizontal(r.left, r.top, r.right, r.bottom, effectiveVx, r.kind, solids)) {
+                        cornerSnapped = true
+                    }
                 }
             }
             17 -> {
                 if (!stage16TiltingFloor.collapsed) {
                     val r = stage16TiltingFloor.rect
-                    resolveHorizontalRect(r.left, r.top + stage16TiltingFloor.yOffset, r.right, r.bottom + stage16TiltingFloor.yOffset, effectiveVx)
+                    if (tryCornerForgivenessOrResolveHorizontal(r.left, r.top + stage16TiltingFloor.yOffset, r.right, r.bottom + stage16TiltingFloor.yOffset, effectiveVx, r.kind, solids)) {
+                        cornerSnapped = true
+                    }
                 }
             }
             18 -> {
                 for (h in stage17Holders) {
                     if (!h.blockDestroyed) {
                         val r = h.blockRect
-                        resolveHorizontalRect(r.left, r.top, r.right, r.bottom, effectiveVx)
+                        if (tryCornerForgivenessOrResolveHorizontal(r.left, r.top, r.right, r.bottom, effectiveVx, r.kind, solids)) {
+                            cornerSnapped = true
+                        }
                     }
                 }
             }
         }
+        return cornerSnapped
     }
 
     private fun resolveExtraVerticalCollisions(prevBottom: Float, prevTop: Float) {
@@ -1380,17 +1446,19 @@ class GameEngine(
     companion object {
         const val MAX_STAGE = StageProgressPreferences.MAX_STAGE
         const val MOVE_SPEED = 310f
+        const val AIR_MOVE_SPEED = 341f
         const val GRAVITY = 1650f
         const val MAX_FALL_SPEED = 980f
         const val MAX_REVERSE_RISE_SPEED = 620f
         const val ZERO_G_MAX_FALL_SPEED = 240f
-        const val JUMP_VELOCITY = -575f
-        const val DOUBLE_JUMP_VELOCITY = -525f
-        const val ZERO_G_JUMP_VELOCITY = -295f
-        const val ZERO_G_DOUBLE_JUMP_VELOCITY = -265f
+        const val JUMP_VELOCITY = -680f
+        const val DOUBLE_JUMP_VELOCITY = -560f
+        const val ZERO_G_JUMP_VELOCITY = -348f
+        const val ZERO_G_DOUBLE_JUMP_VELOCITY = -300f
         const val REVERSE_GRAVITY_DOWN_THRUST = 465f
-        const val COYOTE_TIME = 0.085f
+        const val COYOTE_TIME = 0.120f
         const val JUMP_BUFFER_TIME = 0.095f
+        const val CORNER_FORGIVENESS_PX = 6f
         const val RESPAWN_ANIM_DURATION = 0.25f
         const val SHAKE_DURATION = 0.28f
         const val SHAKE_MAGNITUDE = 14f
